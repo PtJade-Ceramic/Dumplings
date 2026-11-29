@@ -9,6 +9,7 @@
 - [Download And Parser Updates](#download-and-parser-updates)
 - [Release Date](#release-date)
 - [Locale Entries](#locale-entries)
+- [Rewriting A Published Version](#rewriting-a-published-version)
 - [Post-Processing](#post-processing)
 
 ## Data Flow
@@ -191,6 +192,15 @@ $this.CurrentState.Locale += [ordered]@{
 ```
 
 Before applying locale entries, the updater removes old `ReleaseNotes`. A task must provide notes for the new release or leave them absent. It updates an existing copyright year, normalizes tags, and keeps `Moniker` only in the default locale. Installer parser names and publishers never overwrite locale `PackageName` or `Publisher`.
+
+## Rewriting A Published Version
+
+A run that rewrites a published version inherits that version's documents: the installer entries keep their hashes, the locale documents keep every field the task does not author, and the submission replaces only what the state supplies. Two rules follow from that inheritance.
+
+- Evidence that depends on when the release shipped must be dated from the version being rewritten, not from today. A release line documented by one article for the whole line states no date of its own, so the published `ReleaseDate` is the date release-era pages are looked up with.
+- A value that is a convention of the package rather than a publisher statement, such as the license name each locale document states, must not be authored by the task. Authoring one value for every language replaces the convention, and a run that authored it while another did not would let the two drift apart.
+
+The submission also carries the comment blocks of the published documents into the documents it writes, because a comment is not manifest data and cannot be regenerated. That is how a package keeps recording why a field it deliberately does not state is absent, such as a help-centre URL whose host answers automated validation with HTTP 403.
 
 ## Post-Processing
 
