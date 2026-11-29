@@ -104,6 +104,8 @@ When feedback is required, the current repository policy adds `No-Recent-Activit
 
 After merge, the publishing service applies the merged manifest changes to the WinGet source index. Check the publishing comment and labels before expecting clients to see the version. Merge alone does not establish publication.
 
+A merge does not always finish the pull request's own work. GitHub closes a referenced issue only from the text the merge writes onto the base branch, and `winget-pkgs` squashes with the pull request title as the only commit message, so an issue named only in the body stays open. A head branch in a fork also survives its merge, because automatic branch deletion applies only inside the repository that merges. Submission therefore completes the merged pull requests of the package on its next run: each open issue the pull request closes is closed, and the fork branch is removed once no open pull request uses it. Do not close those issues or delete those branches by hand; the next run does it, and a manual edit only hides whether the automation ran.
+
 ## Evidence To Report
 
 When presenting a completed manifest update, report:
