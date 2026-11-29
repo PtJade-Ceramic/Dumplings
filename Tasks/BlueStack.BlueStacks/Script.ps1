@@ -9,12 +9,13 @@
 #
 # A TargetVersion run rewrites a version that is already published instead of the version the
 # download article serves, which is how a published locale tag is corrected (see
-# microsoft/winget-pkgs#488216). That run keeps the published manifests and notes as they are and
-# only renames the locale tags the publisher states differently today, using the languages of the
-# download article because the help centre serves the same language set for every release. It
-# writes no state, because the task must keep tracking the version the download article serves.
-# A normal run can only change the locales the previous version declares, so a tag the publisher
-# restates is carried forward until a TargetVersion run corrects it.
+# microsoft/winget-pkgs#488216). That run keeps the published installer entries and notes as they
+# are, renames the locale tags the publisher states differently today and re-authors the publisher
+# metadata for every language, using the languages of the download article because the help centre
+# serves the same language set for every release. It writes no state, because the task must keep
+# tracking the version the download article serves. A normal run can only change the locales the
+# previous version declares, so a tag the publisher restates is carried forward until a TargetVersion
+# run corrects it.
 #
 # The help centre answers some automated clients with HTTP 403, so every page read falls back to
 # the shared stealth browser lease. Its canonical /hc/articles/<id> URL is not authored either:
@@ -86,6 +87,9 @@ $TargetVersion = $Global:DumplingsPreference['TargetVersion']
 # both values let the run restore the shared preference and remove the copy when it is done.
 $ReferenceRoot = $null
 $PreviousLocalRepoPath = $null
+# The release date the archived marketing page is looked up near. A targeted rewrite states it in
+# the manifests it rewrites, while a normal run takes it from the notes of the build it delivers.
+$TaglineReleaseTime = $null
 
 # Release notes
 # A normal run reads the notes of the build the download article serves, while a targeted rewrite
@@ -186,6 +190,18 @@ if ($TargetVersion) {
 
   # Version
   $this.CurrentState.Version = $TargetVersion
+
+  # Release time
+  # The version being rewritten publishes the date it was released, while the release line it
+  # belongs to is documented by one article for the whole line rather than by an article per build,
+  # so the notes of this run name no date. The published date selects the archived marketing page
+  # that supplies the tagline, because that page has to describe the release it shipped with. It is
+  # not written back: the published installer manifest already states it, and the submission keeps
+  # the fields of the version it rewrites.
+  $PublishedReleaseTime = [datetime]::MinValue
+  if ([datetime]::TryParseExact([string]$PublishedModel.InstallerDefaults['ReleaseDate'], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$PublishedReleaseTime)) {
+    $TaglineReleaseTime = $PublishedReleaseTime
+  }
 
   # Installer
   # The published entries carry their own hashes, so the submission reuses them instead of
@@ -536,9 +552,10 @@ if ($Status -match 'New|Changed|Updated') {
             # never captured. A page states the language it is written in, so nothing is translated here. The
             # remaining fields below do not depend on the language or the release, and they are the values the
             # publisher states for the package as a whole.
-            # The archive lookup takes the timestamp as yyyyMMdd. The state holds the release date as
-            # yyyy-MM-dd, and a run whose state carries no such date looks up the capture nearest today.
-            switch ($this.CurrentState['ReleaseTime']) {
+            # The archive lookup takes the timestamp as yyyyMMdd. A targeted rewrite states the date in
+            # the manifests it rewrites, a normal run holds it in the state as yyyy-MM-dd, and a run
+            # with neither looks up the capture nearest today.
+            switch ($TaglineReleaseTime ?? $this.CurrentState['ReleaseTime']) {
               { $_ -is [datetime] } { $_.ToString('yyyyMMdd'); break }
               { $_ -is [datetimeoffset] } { $_.Date.ToString('yyyyMMdd'); break }
               default { foreach ($TaglineParsedDate in [datetime]::MinValue) { [datetime]::TryParseExact([string]$_, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$TaglineParsedDate) ? $TaglineParsedDate.ToString('yyyyMMdd') : (Get-Date).ToString('yyyyMMdd') } }
@@ -578,10 +595,14 @@ if ($Status -match 'New|Changed|Updated') {
     Author              = 'BlueStack Systems, Inc.'
     PackageName         = 'BlueStacks'
     PackageUrl          = 'https://www.bluestacks.com/download.html'
-    License             = 'Proprietary'
     LicenseUrl          = 'https://www.bluestacks.com/terms-and-privacy.html#terms'
     CopyrightUrl        = 'https://www.bluestacks.com/copyright-dispute-policy.html'
   }
+  # The license name is a convention of this package's locale set: the publisher states one license
+  # for the package and no localized name for it, so every locale document names it in its own
+  # language. A locale document is inherited from the reference, so the name travels with the
+  # language and needs no authoring here. Authoring one English name would replace the name each
+  # language states, and a run that authored it while another did not would let the two drift apart.
   $PublisherLocale.Keys | ForEach-Object {
     $this.CurrentState.Locale += [ordered]@{
       Key   = $_
