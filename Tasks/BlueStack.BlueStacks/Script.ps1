@@ -18,9 +18,11 @@
 # run corrects it.
 #
 # The help centre answers some automated clients with HTTP 403, so every page read falls back to
-# the shared stealth browser lease. Its canonical /hc/articles/<id> URL is not authored either:
-# winget-pkgs URL validation reports it as Forbidden, which is why the published manifests carry
-# no ReleaseNotesUrl or Documentations.
+# the shared stealth browser lease. The canonical /hc/articles/<id> and /hc/categories/<id> URLs are
+# authored, because they are where the notes and the documentation live, and the submission then
+# writes each of them as a comment: winget-pkgs URL validation reports a help centre as Forbidden, so
+# a manifest names the page without stating a URL that validation rejects (see
+# microsoft/winget-pkgs#446568).
 
 function Get-BlueStacksPageContent {
   <#
@@ -90,12 +92,21 @@ $PreviousLocalRepoPath = $null
 # The release date the archived marketing page is looked up near. A targeted rewrite states it in
 # the manifests it rewrites, while a normal run takes it from the notes of the build it delivers.
 $TaglineReleaseTime = $null
+# A targeted run either rewrites a published version in place or delivers a build the publisher no
+# longer serves; the two differ in where the installers, the release date, and the locale set come
+# from, so the branch is recorded once here for the code that runs after it.
+$BackfilledBuild = $false
 
 # Release notes
 # A normal run reads the notes of the build the download article serves, while a targeted rewrite
 # reads the notes of the build it rewrites, whose release line the article below documents; that run
 # strips the published locale documents of their notes before the delivery, so its notes are filled
 # for every language the article documents.
+# The two help-centre pages the notes name are stated here as well: the article that documents the
+# release line, and the category that documents the product line. Both are authored because a reader
+# needs them, and the submission writes them as comments because validation rejects a help centre.
+$ReleaseNotesUrl = $null
+$Documentations = $null
 if ($TargetVersion) {
   $NotesMajorMinorVersion = ($TargetVersion -split '\.')[0..1] -join '.'
   $NotesBuildVersion = ($TargetVersion -split '\.')[0..2] -join '.'
@@ -114,15 +125,83 @@ try {
   # the rewritten release line is used, falling back to the language set of the download article when
   # the publisher lists no article for that line.
   # The release-notes section lists one article per release line, so the article is looked up by the
-  # heading the publisher gives it.
-  $NotesArticleLink = (Get-BlueStacksPageContent -Uri 'https://support.bluestacks.com/hc/en-us/sections/360012290292' | ConvertFrom-Html).SelectNodes("//ul[contains(@class, 'article-list')]//a") |
-    Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -ceq "BlueStacks ${NotesMajorMinorVersion} Release Notes" } |
+  # heading the publisher gives it. A build the publisher folds into an article is read from that
+  # article: the article of older versions states the notes of a build by its full version, and the
+  # article of a major version documents every build of the line it covers.
+  # The help centre files the notes of a product line under the category of that line, so the home
+  # page names the category, the category names its release-notes section, and the section lists the
+  # articles the notes of a build can come from. The category is also what the package documents, so
+  # it is the same page a reader follows to reach the help centre.
+  $NotesCategoryLabel = "BlueStacks $(($NotesMajorMinorVersion -split '\.')[0])"
+  # The category of a product line carries that name in its link, and the newest categories state it
+  # as their text, so both are read.
+  $CategoryLink = (Get-BlueStacksPageContent -Uri 'https://support.bluestacks.com/hc/en-us' | ConvertFrom-Html).SelectNodes('//a[@href]') |
+    Where-Object -FilterScript {
+      ($_.Attributes['href'].Value -match "/categories/\d+-$([regex]::Escape($NotesCategoryLabel) -replace '\\ ', '-')$") -or
+      (($_.InnerText -replace '\s+', ' ').Trim() -ceq $NotesCategoryLabel)
+    } |
     Select-Object -First 1
+  $NotesSectionLink = $null
+  if ($CategoryLink) {
+    $CategoryId = [regex]::Match($CategoryLink.Attributes['href'].Value, '/categories/(?<Id>\d+)').Groups['Id'].Value
+    if ($CategoryId) {
+      $Documentations = @(
+        [ordered]@{
+          DocumentLabel = $NotesCategoryLabel
+          DocumentUrl   = "https://support.bluestacks.com/hc/categories/${CategoryId}"
+        }
+      )
+    }
+    $NotesSectionLink = (Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $CategoryLink.Attributes['href'].Value) | ConvertFrom-Html).SelectNodes('//a[@href]') | Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -ceq 'Release Notes' } | Select-Object -First 1
+    if (-not $NotesSectionLink) { $this.Log("The help centre states no release-notes section for ${NotesCategoryLabel}", 'Warning') }
+  } else {
+    $this.Log("The help centre states no category for ${NotesCategoryLabel}", 'Warning')
+  }
+  $NotesSectionLinks = if ($NotesSectionLink) {
+    @((Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $NotesSectionLink.Attributes['href'].Value) | ConvertFrom-Html).SelectNodes("//ul[contains(@class, 'article-list')]//a"))
+  } else {
+    @()
+  }
+  # The section lists one article for every release line it still serves, titled with that line, and
+  # one article that keeps the notes of the builds it no longer lists. The article of this line is
+  # read first and the article of older versions is read when a heading of it does not name the
+  # build, so a build the publisher folded into the older notes is read from there while a line that
+  # states its own notes is not read twice. The line's own article is kept when neither names the
+  # build, because its notes are the notes of the line the build belongs to.
+  $NotesLineArticleLink = $NotesSectionLinks | Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -match "^BlueStacks $([regex]::Escape($NotesMajorMinorVersion))(?![\d.])" } | Select-Object -First 1
+  $NotesOlderArticleLink = $NotesSectionLinks | Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -match '(?i)\bolder versions\b' } | Select-Object -First 1
+  $NotesArticleLink = if ($NotesLineArticleLink) { $NotesLineArticleLink } elseif ($NotesOlderArticleLink) { $NotesOlderArticleLink }
   $NotesArticle = if ($NotesArticleLink) {
     Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $NotesArticleLink.Attributes['href'].Value) | ConvertFrom-Html
   }
+  # A build the publisher folded into the older notes is documented by that article rather than by an
+  # article of the section, so the article of older versions replaces the line's own when a heading of
+  # it names the build.
+  if ($NotesOlderArticleLink -and $NotesOlderArticleLink -ne $NotesArticleLink -and -not (Test-BlueStacksPageDocumentsBuild -Page $NotesArticle -Version $NotesBuildVersion)) {
+    $NotesOlderArticle = Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $NotesOlderArticleLink.Attributes['href'].Value) | ConvertFrom-Html
+    if (Test-BlueStacksPageDocumentsBuild -Page $NotesOlderArticle -Version $NotesBuildVersion) {
+      $NotesArticleLink = $NotesOlderArticleLink
+      $NotesArticle = $NotesOlderArticle
+    }
+  }
   if (-not $NotesArticle) {
     $this.Log("The release-notes section lists no article for BlueStacks $NotesMajorMinorVersion", 'Warning')
+  }
+  if ($NotesArticle) {
+    # A series article links the per-line article it serves, and a line without one is documented by
+    # the series article itself. The canonical /hc/articles/<id> form is used because the publisher's
+    # own URLs carry a locale and a slug that both change.
+    $NotesUrlId = [regex]::Match($NotesArticleLink.Attributes['href'].Value, '/articles/(?<Id>\d+)').Groups['Id'].Value
+    $NotesLineLink = $NotesArticle.SelectNodes('//a[@href]') |
+      Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -ceq "BlueStacks ${NotesMajorMinorVersion} Release Notes" } |
+      Select-Object -First 1
+    if ($NotesLineLink) {
+      $NotesUrlId = [regex]::Match($NotesLineLink.Attributes['href'].Value, '/articles/(?<Id>\d+)').Groups['Id'].Value
+    }
+    if ($NotesUrlId) {
+      $ReleaseNotesUrl = "https://support.bluestacks.com/hc/articles/${NotesUrlId}"
+    }
+
   }
   $Alternates = @(
     ($NotesArticle ?? $DownloadArticle).SelectNodes('//link[@rel="alternate"][@hreflang][@href]') |
@@ -169,12 +248,33 @@ if ($TargetVersion) {
   # The published manifests of the requested version are the reference of this submission, so the
   # rewrite applies to that version instead of the newest one. The set is staged byte for byte and
   # LocalRepoPath points the submission pipeline at the staged copy.
-  $PublishedManifests = @(Read-WinGetGitHubManifests -PackageIdentifier 'BlueStack.BlueStacks' -PackageVersion $TargetVersion -RepoOwner ($Global:DumplingsPreference['WinGetUpstreamRepoOwner'] ?? 'microsoft') -RepoName ($Global:DumplingsPreference['WinGetUpstreamRepoName'] ?? 'winget-pkgs') -RepoBranch ($Global:DumplingsPreference['WinGetUpstreamRepoBranch'] ?? 'master') -RootPath 'manifests')
-  if ($PublishedManifests.Count -ne 1) { throw "The published manifests of version ${TargetVersion} could not be read" }
+  # Whether the requested version is published at all is asked of the versions API, because a build
+  # the publisher no longer serves has no manifests of its own: the newest published version of its
+  # release line describes it, since the installer type, the switches, the scope, and the file
+  # associations of the line are what the build itself states. The API lists the versions in
+  # ascending order.
+  $PublishedVersions = @(Get-WinGetGitHubPackageVersion -PackageIdentifier 'BlueStack.BlueStacks' -RepoOwner ($Global:DumplingsPreference['WinGetUpstreamRepoOwner'] ?? 'microsoft') -RepoName ($Global:DumplingsPreference['WinGetUpstreamRepoName'] ?? 'winget-pkgs') -RepoBranch ($Global:DumplingsPreference['WinGetUpstreamRepoBranch'] ?? 'master') -RootPath 'manifests')
+  $TargetMajorVersion = ([version]$TargetVersion).Major
+  $ReferenceVersion = if ($PublishedVersions -ccontains $TargetVersion) {
+    $TargetVersion
+  } else {
+    @($PublishedVersions | Where-Object -FilterScript { ([version]$_).Major -eq $TargetMajorVersion })[-1]
+  }
+  if (-not $ReferenceVersion) { throw "Version ${TargetVersion} is not published and version ${TargetMajorVersion}.x publishes no version to describe it" }
+  if ($ReferenceVersion -cne $TargetVersion) {
+    $this.Log("Version ${TargetVersion} has no manifests of its own, so version ${ReferenceVersion} of its release line describes it", 'Info')
+    # Nothing is rewritten in place, so the installers, the release date, and the locale set come from
+    # the build itself rather than from the published set that describes the line.
+    $BackfilledBuild = $true
+  }
+  $PublishedManifests = @(Read-WinGetGitHubManifests -PackageIdentifier 'BlueStack.BlueStacks' -PackageVersion $ReferenceVersion -RepoOwner ($Global:DumplingsPreference['WinGetUpstreamRepoOwner'] ?? 'microsoft') -RepoName ($Global:DumplingsPreference['WinGetUpstreamRepoName'] ?? 'winget-pkgs') -RepoBranch ($Global:DumplingsPreference['WinGetUpstreamRepoBranch'] ?? 'master') -RootPath 'manifests')
+  if ($PublishedManifests.Count -ne 1) { throw "The published manifests of version ${ReferenceVersion} could not be read" }
   $PublishedManifests = $PublishedManifests[0]
 
   $ReferenceRoot = Join-Path $Env:TEMP "bluestacks-reference-$([guid]::NewGuid().ToString('N'))"
-  $ReferenceVersionPath = Get-WinGetLocalPackagePath -PackageIdentifier 'BlueStack.BlueStacks' -PackageVersion $TargetVersion -RootPath (Join-Path $ReferenceRoot 'manifests')
+  # The staged copy keeps the identity of the version it was published as, because the submission
+  # reads that version from this copy and then writes the version of this run on top of it.
+  $ReferenceVersionPath = Get-WinGetLocalPackagePath -PackageIdentifier 'BlueStack.BlueStacks' -PackageVersion $ReferenceVersion -RootPath (Join-Path $ReferenceRoot 'manifests')
   $null = New-Item -Path $ReferenceVersionPath -ItemType Directory -Force
   $PublishedManifests['Version'] | Set-Content -Path (Join-Path $ReferenceVersionPath 'BlueStack.BlueStacks.yaml') -NoNewline
   if ($PublishedManifests['Installer']) {
@@ -191,71 +291,123 @@ if ($TargetVersion) {
   # Version
   $this.CurrentState.Version = $TargetVersion
 
-  # Release time
-  # The version being rewritten publishes the date it was released, while the release line it
-  # belongs to is documented by one article for the whole line rather than by an article per build,
-  # so the notes of this run name no date. The published date selects the archived marketing page
-  # that supplies the tagline, because that page has to describe the release it shipped with. It is
-  # not written back: the published installer manifest already states it, and the submission keeps
-  # the fields of the version it rewrites.
-  $PublishedReleaseTime = [datetime]::MinValue
-  if ([datetime]::TryParseExact([string]$PublishedModel.InstallerDefaults['ReleaseDate'], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$PublishedReleaseTime)) {
-    $TaglineReleaseTime = $PublishedReleaseTime
-  }
-
-  # Installer
-  # The published entries carry their own hashes, so the submission reuses them instead of
-  # downloading and analysing the installers of an unchanged version.
-  $this.CurrentState.Installer = @($PublishedModel.Installers | ForEach-Object -Process { Copy-Object -Value $_ })
-
-  # Locale alignment
-  $PublishedLocale = [ordered]@{}
-  $PublishedNotes = [ordered]@{}
-  @($PublishedModel.DefaultLocalization) + @($PublishedModel.Localizations) | ForEach-Object {
-    $PublishedTag = [string]$_['PackageLocale']
-    $PublishedLocale[$PublishedTag] = $true
-    if ($_.Contains('ReleaseNotes')) { $PublishedNotes[$PublishedTag] = $_['ReleaseNotes'] }
-  }
-
-  $AlignedLocale = [ordered]@{}
-  foreach ($PublishedLocaleTag in $PublishedLocale.Keys) {
-    if ($LiveLocale -ccontains $PublishedLocaleTag) {
-      $AlignedLocale[$PublishedLocaleTag] = $PublishedLocaleTag
-      continue
+  if ($BackfilledBuild) {
+    # The publisher no longer serves this build from its download article, so its links come from the
+    # publisher's own download host as the archive recorded them, and the file itself states the date
+    # the publisher uploaded it, which is what dates the marketing page the tagline is read from.
+    # The address of a build carries a per-build hash that no page states once the download article
+    # has moved on, so it is read from the archive index rather than guessed, and the index is far
+    # larger than one build needs, so the version is handed to the service as a filter.
+    $ArchivedInstallerLinks = @(
+      $ArchiveIndexContent = $null
+      for ($ArchiveAttempt = 1; -not $ArchiveIndexContent; $ArchiveAttempt++) {
+        try {
+          # The index is rebuilt on request, so a first attempt can answer that it is temporarily busy.
+          $ArchiveIndexContent = (Invoke-WebRequest -Uri "https://web.archive.org/cdx/search/cdx?url=ak-build.bluestacks.com&matchType=domain&output=json&filter=statuscode:200&filter=original:.*$([regex]::Escape($TargetVersion)).*&collapse=urlkey&limit=200" -ConnectionTimeoutSeconds 120 -OperationTimeoutSeconds 120 -ErrorAction Stop).Content
+        } catch {
+          if ($ArchiveAttempt -ge 4) { throw "The archive index of the download host could not be read: ${_}" }
+          Start-Sleep -Seconds ([Math]::Pow(2, $ArchiveAttempt))
+        }
+      }
+      $ArchiveIndexContent | ConvertFrom-Json | Select-Object -Skip 1 | ForEach-Object -Process {
+        $ArchiveUrl = [string]$_[2]
+        $ArchiveMatch = [regex]::Match($ArchiveUrl, "/windows/[^/]+/$([regex]::Escape($TargetVersion))(?:/[0-9a-f]{16,})?/(?:x64|x86)/BlueStacks-Installer_$([regex]::Escape($TargetVersion))_(?<Architecture>amd64|x86)_native\.exe$")
+        if ($ArchiveMatch.Success) {
+          [pscustomobject]@{
+            Architecture = $ArchiveMatch.Groups['Architecture'].Value
+            InstallerUrl = $ArchiveUrl
+          }
+        }
+      } | Sort-Object -Property Architecture -Unique
+    )
+    if ($ArchivedInstallerLinks.Count -eq 0) { throw "The download host of the publisher states no installer for version ${TargetVersion}" }
+    $ArchivedInstallerLinks | ForEach-Object -Process {
+      $this.CurrentState.Installer += [ordered]@{
+        Architecture = $_.Architecture -ceq 'amd64' ? 'x64' : $_.Architecture
+        InstallerUrl = $_.InstallerUrl
+      }
+    }
+    try {
+      $InstallerReleaseTime = [datetime]::MinValue
+      if ([datetime]::TryParse([string](Invoke-WebRequest -Uri $this.CurrentState.Installer[0].InstallerUrl -Method Head -OperationTimeoutSeconds 45 -ErrorAction Stop).Headers['Last-Modified'], [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$InstallerReleaseTime)) {
+        $this.CurrentState.ReleaseTime = $InstallerReleaseTime
+        $TaglineReleaseTime = $InstallerReleaseTime
+      }
+    } catch {
+      $this.Log("Failed to read the release date of version ${TargetVersion} from its installer: ${_}", 'Warning')
     }
 
-    $Candidates = @($LiveLocale | Where-Object -FilterScript { ($_ -split '-')[0] -ieq ($PublishedLocaleTag -split '-')[0] })
-    if ($Candidates.Count -ne 1) {
-      $this.Log("The publisher states no single language for the published ${PublishedLocaleTag} locale", 'Warning')
-      $AlignedLocale[$PublishedLocaleTag] = $PublishedLocaleTag
-      continue
+    # The published set describes its own release line, so its locale tags are the tags of this build
+    # as well and nothing is aligned, added, or carried over from another version's notes.
+    $AlignedLocale = [ordered]@{}
+    $AddedLocale = @()
+  } else {
+    # Release time
+    # The version being rewritten publishes the date it was released, while the release line it
+    # belongs to is documented by one article for the whole line rather than by an article per build,
+    # so the notes of this run name no date. The published date selects the archived marketing page
+    # that supplies the tagline, because that page has to describe the release it shipped with. It is
+    # not written back: the published installer manifest already states it, and the submission keeps
+    # the fields of the version it rewrites.
+    $PublishedReleaseTime = [datetime]::MinValue
+    if ([datetime]::TryParseExact([string]$PublishedModel.InstallerDefaults['ReleaseDate'], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$PublishedReleaseTime)) {
+      $TaglineReleaseTime = $PublishedReleaseTime
     }
 
-    $AlignedLocale[$PublishedLocaleTag] = $Candidates[0]
-    # A locale document is inherited from the reference and can only be changed, so the published
-    # tag is renamed in place. The entry has to precede the notes below, which already target the
-    # aligned tag.
-    $this.CurrentState.Locale += [ordered]@{
-      Locale = $PublishedLocaleTag
-      Key    = 'PackageLocale'
-      Value  = $Candidates[0]
-    }
-  }
-  # A locale document is inherited from the reference, so a language the published set does not
-  # declare is added by writing its identity into the staged reference. The copyright statement and
-  # the notes below fill it, and the submission then delivers it like any other document.
-  $AddedLocale = @($LiveLocale | Where-Object -FilterScript { $AlignedLocale.Values -cnotcontains $_ })
-  $AddedLocale | ForEach-Object -Process {
-    $AddedLocalePath = Join-Path $ReferenceVersionPath "BlueStack.BlueStacks.locale.${_}.yaml"
-    $AddedLocaleContent = "PackageIdentifier: BlueStack.BlueStacks`nPackageVersion: ${TargetVersion}`nPackageLocale: ${_}`nManifestType: locale`nManifestVersion: $([string]$PublishedModel.ManifestVersion)`n"
-    [IO.File]::WriteAllText($AddedLocalePath, $AddedLocaleContent)
-    $this.Log("Adding the ${_} locale document the published set does not declare", 'Info')
-  }
+    # Installer
+    # The published entries carry their own hashes, so the submission reuses them instead of
+    # downloading and analysing the installers of an unchanged version.
+    $this.CurrentState.Installer = @($PublishedModel.Installers | ForEach-Object -Process { Copy-Object -Value $_ })
 
-  # The inherited locale documents are stripped of their notes before the delivery, so the notes of
-  # a language the article documents are read for every language that has none yet, while the notes
-  # the published set already states are kept as they are.
-  $PublishedNotes.Keys | ForEach-Object -Process { $Notes[$AlignedLocale[$_]] = $PublishedNotes[$_] }
+    # Locale alignment
+    $PublishedLocale = [ordered]@{}
+    $PublishedNotes = [ordered]@{}
+    @($PublishedModel.DefaultLocalization) + @($PublishedModel.Localizations) | ForEach-Object {
+      $PublishedTag = [string]$_['PackageLocale']
+      $PublishedLocale[$PublishedTag] = $true
+      if ($_.Contains('ReleaseNotes')) { $PublishedNotes[$PublishedTag] = $_['ReleaseNotes'] }
+    }
+
+    $AlignedLocale = [ordered]@{}
+    foreach ($PublishedLocaleTag in $PublishedLocale.Keys) {
+      if ($LiveLocale -ccontains $PublishedLocaleTag) {
+        $AlignedLocale[$PublishedLocaleTag] = $PublishedLocaleTag
+        continue
+      }
+
+      $Candidates = @($LiveLocale | Where-Object -FilterScript { ($_ -split '-')[0] -ieq ($PublishedLocaleTag -split '-')[0] })
+      if ($Candidates.Count -ne 1) {
+        $this.Log("The publisher states no single language for the published ${PublishedLocaleTag} locale", 'Warning')
+        $AlignedLocale[$PublishedLocaleTag] = $PublishedLocaleTag
+        continue
+      }
+
+      $AlignedLocale[$PublishedLocaleTag] = $Candidates[0]
+      # A locale document is inherited from the reference and can only be changed, so the published
+      # tag is renamed in place. The entry has to precede the notes below, which already target the
+      # aligned tag.
+      $this.CurrentState.Locale += [ordered]@{
+        Locale = $PublishedLocaleTag
+        Key    = 'PackageLocale'
+        Value  = $Candidates[0]
+      }
+    }
+    # A locale document is inherited from the reference, so a language the published set does not
+    # declare is added by writing its identity into the staged reference. The copyright statement and
+    # the notes below fill it, and the submission then delivers it like any other document.
+    $AddedLocale = @($LiveLocale | Where-Object -FilterScript { $AlignedLocale.Values -cnotcontains $_ })
+    $AddedLocale | ForEach-Object -Process {
+      $AddedLocalePath = Join-Path $ReferenceVersionPath "BlueStack.BlueStacks.locale.${_}.yaml"
+      $AddedLocaleContent = "PackageIdentifier: BlueStack.BlueStacks`nPackageVersion: ${TargetVersion}`nPackageLocale: ${_}`nManifestType: locale`nManifestVersion: $([string]$PublishedModel.ManifestVersion)`n"
+      [IO.File]::WriteAllText($AddedLocalePath, $AddedLocaleContent)
+      $this.Log("Adding the ${_} locale document the published set does not declare", 'Info')
+    }
+
+    # The inherited locale documents are stripped of their notes before the delivery, so the notes of
+    # a language the article documents are read for every language that has none yet, while the notes
+    # the published set already states are kept as they are.
+    $PublishedNotes.Keys | ForEach-Object -Process { $Notes[$AlignedLocale[$_]] = $PublishedNotes[$_] }
+  }
 } else {
   # Version
   $this.CurrentState.Version = $LatestVersion
@@ -430,7 +582,9 @@ if ($TargetVersion -and $Status -notmatch 'New|Changed|Updated') {
 if ($Status -match 'New|Changed|Updated') {
   # The locale documents this run authors: the published set of a targeted rewrite, and every
   # language the download article serves otherwise.
-  $AuthoredTags = $TargetVersion ? @(@($AlignedLocale.Values) + $AddedLocale | Sort-Object -Unique) : $LiveLocale
+  # A build the publisher no longer serves is described by the article that documents it, so its
+  # languages are the languages of that article rather than of a published locale set.
+  $AuthoredTags = ($TargetVersion -and -not $BackfilledBuild) ? @(@($AlignedLocale.Values) + $AddedLocale | Sort-Object -Unique) : $LiveLocale
 
   # Copyright
   # The statement is the installer's own localized text, so it is read from the installer rather
@@ -598,6 +752,10 @@ if ($Status -match 'New|Changed|Updated') {
     LicenseUrl          = 'https://www.bluestacks.com/terms-and-privacy.html#terms'
     CopyrightUrl        = 'https://www.bluestacks.com/copyright-dispute-policy.html'
   }
+  # The two help-centre pages are stated for the default locale only, because they are not localized:
+  # a locale document without them reads the value of the default one.
+  if ($ReleaseNotesUrl) { $PublisherLocale['ReleaseNotesUrl'] = $ReleaseNotesUrl }
+  if ($Documentations) { $PublisherLocale['Documentations'] = $Documentations }
   # The license name is a convention of this package's locale set: the publisher states one license
   # for the package and no localized name for it, so every locale document names it in its own
   # language. A locale document is inherited from the reference, so the name travels with the
