@@ -397,9 +397,7 @@ if ($TargetVersion) {
     # the notes below fill it, and the submission then delivers it like any other document.
     $AddedLocale = @($LiveLocale | Where-Object -FilterScript { $AlignedLocale.Values -cnotcontains $_ })
     $AddedLocale | ForEach-Object -Process {
-      $AddedLocalePath = Join-Path $ReferenceVersionPath "BlueStack.BlueStacks.locale.${_}.yaml"
-      $AddedLocaleContent = "PackageIdentifier: BlueStack.BlueStacks`nPackageVersion: ${TargetVersion}`nPackageLocale: ${_}`nManifestType: locale`nManifestVersion: $([string]$PublishedModel.ManifestVersion)`n"
-      [IO.File]::WriteAllText($AddedLocalePath, $AddedLocaleContent)
+      [IO.File]::WriteAllText((Join-Path $ReferenceVersionPath "BlueStack.BlueStacks.locale.${_}.yaml"), "PackageIdentifier: BlueStack.BlueStacks`nPackageVersion: ${TargetVersion}`nPackageLocale: ${_}`nManifestType: locale`nManifestVersion: $([string]$PublishedModel.ManifestVersion)`n")
       $this.Log("Adding the ${_} locale document the published set does not declare", 'Info')
     }
 
