@@ -91,6 +91,58 @@ function Get-BlueStacksArchiveContent {
   }
 }
 
+function Get-BlueStacksArchivedPage {
+  <#
+  .SYNOPSIS
+    Read the archived copy of a page nearest a date
+  .DESCRIPTION
+    The archive answers a request for a date with the capture closest to it, so one request returns a
+    dated copy of a page where asking the index first would build one. The capture that answered is
+    reported with the page, because a copy taken long after a release is not that release's copy.
+  .PARAMETER Uri
+    The page to read as the archive captured it
+  .PARAMETER Date
+    The date whose capture to read, as a date or as the text a task state holds
+  .OUTPUTS
+    An object with Content, the page, and Date with Stamp, the capture the archive answered with.
+  #>
+  param (
+    [Parameter(Position = 0, Mandatory)]
+    [string]$Uri,
+    [Parameter(Position = 1)]
+    $Date
+  )
+
+  # A state holds the date as text, and a run without one has no date to aim at.
+  $StampDate = Get-Date
+  switch ($Date) {
+    { $_ -is [datetime] } { $StampDate = $_; break }
+    { $_ -is [datetimeoffset] } { $StampDate = $_.Date; break }
+    default { foreach ($ParsedDate in [datetime]::MinValue) { if ([datetime]::TryParse([string]$Date, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$ParsedDate)) { $StampDate = $ParsedDate } } }
+  }
+
+  for ($Attempt = 1; ; $Attempt++) {
+    try {
+      # The id_ form returns the page as it was, without the archive's own banner.
+      $Response = Invoke-WebRequest -Uri "https://web.archive.org/web/$($StampDate.ToString('yyyyMMdd'))id_/${Uri}" -MaximumRedirection 5 -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 -ErrorAction Stop
+      $Stamp = [regex]::Match($Response.BaseResponse.RequestMessage.RequestUri.AbsoluteUri, '/web/(?<Stamp>\d{8,14})').Groups['Stamp'].Value
+      $CaptureDate = $null
+      $CaptureDay = [datetime]::MinValue
+      if ($Stamp.Length -ge 8 -and [datetime]::TryParseExact($Stamp.Substring(0, 8), 'yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$CaptureDay)) {
+        $CaptureDate = $CaptureDay
+      }
+      return [pscustomobject]@{
+        Content = $Response.Content
+        Date    = $CaptureDate
+        Stamp   = $Stamp
+      }
+    } catch {
+      if ($Attempt -ge 3) { throw }
+      Start-Sleep -Seconds (3 * $Attempt)
+    }
+  }
+}
+
 # Installer
 $DownloadArticle = Get-BlueStacksPageContent -Uri 'https://support.bluestacks.com/hc/en-us/articles/4402611273485' | ConvertFrom-Html
 $DownloadArticleBody = $DownloadArticle.SelectSingleNode("//div[@itemprop='articleBody']")
@@ -731,83 +783,65 @@ if ($Status -match 'New|Changed|Updated') {
     ) {
       # The tagline is marketing copy, so it belongs to the release it shipped with. A targeted run
       # describes a release the site no longer serves, so its live page states a later release and is
-      # never read for it: the archived captures nearest the release date are read instead, nearest
-      # first, because a capture the archive holds does not always answer. A language whose captures
-      # all fail keeps the statement the published manifests already hold rather than borrowing the
-      # page as it reads today. A normal run delivers the release the site serves, so its live page is
-      # that release's own statement and the archive only stands in for a page it never captured.
-      $TaglineUris = @()
+      # never read for it: the capture the archive holds nearest the release date supplies it instead,
+      # and a capture taken outside the release window is not that release's copy either, so the
+      # language keeps the statement the published manifests already hold rather than borrowing one
+      # from today. A normal run delivers the release the site serves, so its live page is that
+      # release's own statement and the archive only stands in for a page it never captured.
+      $TaglineWindow = $null
+      if ($TargetVersion -and $TaglineReleaseTime) {
+        # A page carries the copy of the release it was captured near, so a capture two months before
+        # the release is the statement the release shipped with while one taken much later is not.
+        $TaglineWindow = @($TaglineReleaseTime.AddDays(-60), $TaglineReleaseTime.AddDays(120))
+      }
+      $TaglineContent = $null
       if ($TargetVersion) {
-        if ($TaglineReleaseTime) {
+        if ($TaglineWindow) {
           try {
-            # The captures of one page are a small, dated record, so the index is asked for the window
-            # around the release instead of for whatever the page read like years later.
-            $TaglineUris = @(
-              Get-BlueStacksArchiveContent -Uri "https://web.archive.org/cdx/search/cdx?url=$([Uri]::EscapeDataString($TaglinePage.ArchiveUrl))&output=json&fl=timestamp&filter=statuscode:200&from=$($TaglineReleaseTime.AddDays(-30).ToString('yyyyMMdd'))&to=$($TaglineReleaseTime.AddDays(90).ToString('yyyyMMdd'))&limit=200" | ConvertFrom-Json | Select-Object -Skip 1 | ForEach-Object -Process {
-                $TaglineCaptureTime = [datetime]::MinValue
-                if ([datetime]::TryParseExact([string]$_[0], 'yyyyMMddHHmmss', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$TaglineCaptureTime)) {
-                  [pscustomobject]@{
-                    Stamp    = [string]$_[0]
-                    Distance = [Math]::Abs(($TaglineCaptureTime - $TaglineReleaseTime).TotalSeconds)
-                  }
-                }
-              } | Sort-Object -Property Distance | Select-Object -First 3 | ForEach-Object -Process {
-                # The id_ form returns the page as it was, without the archive's own banner.
-                "https://web.archive.org/web/$($_.Stamp)id_/$($TaglinePage.ArchiveUrl)"
-              }
-            )
+            $TaglineArchived = Get-BlueStacksArchivedPage -Uri $TaglinePage.ArchiveUrl -Date $TaglineReleaseTime
+            if (-not $TaglineArchived.Date -or $TaglineArchived.Date -lt $TaglineWindow[0] -or $TaglineArchived.Date -gt $TaglineWindow[1]) {
+              $this.Log("The archive states no capture of $($TaglinePage.ArchiveUrl) near this release; the nearest is $($TaglineArchived.Stamp)", 'Verbose')
+            } else {
+              $TaglineContent = $TaglineArchived.Content
+            }
           } catch {
-            $this.Log("Failed to read the archived copies of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
+            $this.Log("Failed to read the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
           }
         } else {
-          $this.Log("The release date is unknown, so the archived copies of $($TaglinePage.ArchiveUrl) cannot be dated", 'Verbose')
+          $this.Log("The release date is unknown, so the archived copy of $($TaglinePage.ArchiveUrl) cannot be dated", 'Verbose')
         }
       } else {
-        $SourceUri = $TaglinePage.LiveUrl
         try {
-          # The archive answers with an empty set when it holds no capture near the date, and reading a
-          # property it does not have is an error under the strict mode the runner enables.
-          $SnapshotProperty = (
-            Get-BlueStacksArchiveContent -Uri "https://archive.org/wayback/available?url=$([Uri]::EscapeDataString($TaglinePage.ArchiveUrl))&timestamp=$(
-              # The archive lookup takes the timestamp as yyyyMMdd. A run that delivers the release the
-              # site serves holds the date in the state as yyyy-MM-dd, and a run without one looks up
-              # the capture nearest today.
-              switch ($TaglineReleaseTime ?? $this.CurrentState['ReleaseTime']) {
-                { $_ -is [datetime] } { $_.ToString('yyyyMMdd'); break }
-                { $_ -is [datetimeoffset] } { $_.Date.ToString('yyyyMMdd'); break }
-                default { foreach ($TaglineParsedDate in [datetime]::MinValue) { [datetime]::TryParseExact([string]$_, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$TaglineParsedDate) ? $TaglineParsedDate.ToString('yyyyMMdd') : (Get-Date).ToString('yyyyMMdd') } }
-              }
-            )" | ConvertFrom-Json).archived_snapshots.PSObject.Properties['closest']
-          $Snapshot = $SnapshotProperty ? $SnapshotProperty.Value : $null
-          if ($Snapshot -and $Snapshot.available) {
-            $SourceUri = "https://web.archive.org/web/$($Snapshot.timestamp)id_/$($TaglinePage.ArchiveUrl)"
-          }
+          $TaglineContent = Get-BlueStacksPageContent -Uri $TaglinePage.LiveUrl
         } catch {
-          $this.Log("Failed to look up the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
+          $this.Log("Failed to read the marketing page $($TaglinePage.LiveUrl): ${_}", 'Warning')
         }
-        $TaglineUris = @($SourceUri)
+        if (-not $TaglineContent) {
+          # The site serves this release, so the archive is only read for a page that did not answer.
+          try {
+            $TaglineContent = (Get-BlueStacksArchivedPage -Uri $TaglinePage.ArchiveUrl -Date ($TaglineReleaseTime ?? $this.CurrentState['ReleaseTime'])).Content
+          } catch {
+            $this.Log("Failed to read the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Warning')
+          }
+        }
       }
 
-      $TaglineRead = $false
-      foreach ($TaglineUri in $TaglineUris) {
+      if ($TaglineContent) {
         try {
-          $SourcePage = Get-BlueStacksPageContent -Uri $TaglineUri | ConvertFrom-Html
+          $SourcePage = $TaglineContent | ConvertFrom-Html
           $TaglineLanguage = $SourcePage.SelectSingleNode('//html')?.GetAttributeValue('lang', '')
           $TaglineDescription = [System.Net.WebUtility]::HtmlDecode($SourcePage.SelectSingleNode('//meta[@name="description"]')?.GetAttributeValue('content', '') ?? '').Trim()
-          if ([string]::IsNullOrWhiteSpace($TaglineLanguage) -or [string]::IsNullOrWhiteSpace($TaglineDescription)) { continue }
-          [pscustomobject]@{
-            Language    = $TaglineLanguage
-            Description = $TaglineDescription
+          if ([string]::IsNullOrWhiteSpace($TaglineLanguage) -or [string]::IsNullOrWhiteSpace($TaglineDescription)) {
+            $this.Log("The marketing page of $($TaglinePage.ArchiveUrl) states no tagline", 'Verbose')
+          } else {
+            [pscustomobject]@{
+              Language    = $TaglineLanguage
+              Description = $TaglineDescription
+            }
           }
-          $TaglineRead = $true
-          break
         } catch {
-          $this.Log("Failed to read the marketing page ${TaglineUri}: ${_}", 'Verbose')
+          $this.Log("Failed to read the marketing page of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
         }
-      }
-      if (-not $TaglineRead) {
-        # A targeted run expects some captures to be missing, while a normal run has no other source.
-        $this.Log("No page states a tagline for $($TaglinePage.ArchiveUrl) at this release", $TargetVersion ? 'Verbose' : 'Warning')
       }
     }
   )
