@@ -62,6 +62,35 @@ function Get-BlueStacksPageContent {
   }
 }
 
+function Get-BlueStacksArchiveContent {
+  <#
+  .SYNOPSIS
+    Read an Internet Archive service
+  .DESCRIPTION
+    The archive builds an index when it is asked for one and rate-limits the callers that ask too
+    often, so an answer can be a refusal or a cancellation rather than a record even though the
+    capture exists. It refuses nobody, so the read is a plain request with spaced attempts, and the
+    failure is reported to the caller rather than retried with a browser.
+  .PARAMETER Uri
+    The archive service to read
+  .OUTPUTS
+    The response content.
+  #>
+  param (
+    [Parameter(Position = 0, Mandatory)]
+    [string]$Uri
+  )
+
+  for ($Attempt = 1; ; $Attempt++) {
+    try {
+      return (Invoke-WebRequest -Uri $Uri -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 -ErrorAction Stop).Content
+    } catch {
+      if ($Attempt -ge 3) { throw }
+      Start-Sleep -Seconds (3 * $Attempt)
+    }
+  }
+}
+
 # Installer
 $DownloadArticle = Get-BlueStacksPageContent -Uri 'https://support.bluestacks.com/hc/en-us/articles/4402611273485' | ConvertFrom-Html
 $DownloadArticleBody = $DownloadArticle.SelectSingleNode("//div[@itemprop='articleBody']")
@@ -177,19 +206,31 @@ try {
   # build, because its notes are the notes of the line the build belongs to.
   $NotesLineArticleLink = $NotesSectionLinks | Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -match "^BlueStacks $([regex]::Escape($NotesMajorMinorVersion))(?![\d.])" } | Select-Object -First 1
   $NotesOlderArticleLink = $NotesSectionLinks | Where-Object -FilterScript { ($_.InnerText -replace '\s+', ' ').Trim() -match '(?i)\bolder versions\b' } | Select-Object -First 1
-  $NotesArticleLink = if ($NotesLineArticleLink) { $NotesLineArticleLink } elseif ($NotesOlderArticleLink) { $NotesOlderArticleLink }
-  $NotesArticle = if ($NotesArticleLink) {
-    Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $NotesArticleLink.Attributes['href'].Value) | ConvertFrom-Html
-  }
-  # A build the publisher folded into the older notes is documented by that article rather than by an
-  # article of the section, so the article of older versions replaces the line's own when a heading of
-  # it names the build.
-  if ($NotesOlderArticleLink -and $NotesOlderArticleLink -ne $NotesArticleLink -and -not (Test-BlueStacksPageDocumentsBuild -Page $NotesArticle -Version $NotesBuildVersion)) {
-    $NotesOlderArticle = Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $NotesOlderArticleLink.Attributes['href'].Value) | ConvertFrom-Html
-    if (Test-BlueStacksPageDocumentsBuild -Page $NotesOlderArticle -Version $NotesBuildVersion) {
-      $NotesArticleLink = $NotesOlderArticleLink
-      $NotesArticle = $NotesOlderArticle
+  # The line's own article is the reference until a heading of an article names the build, and a build
+  # the publisher folded into the older notes is documented by that article instead.
+  $NotesArticleLink = $NotesLineArticleLink ?? $NotesOlderArticleLink
+  $NotesArticle = $null
+  $NotesReadLinks = @()
+  foreach ($NotesCandidateLink in @($NotesLineArticleLink, $NotesOlderArticleLink)) {
+    if (-not $NotesCandidateLink) { continue }
+    # A section that lists one page under both titles is read once.
+    $NotesCandidateHref = $NotesCandidateLink.Attributes['href'].Value
+    if ($NotesReadLinks -ccontains $NotesCandidateHref) { continue }
+    $NotesReadLinks += $NotesCandidateHref
+    $NotesCandidateArticle = Get-BlueStacksPageContent -Uri (Join-Uri 'https://support.bluestacks.com/' $NotesCandidateHref) | ConvertFrom-Html
+    # The publisher states the notes of a build under a heading that names it, so a candidate article
+    # documents the build only when a heading of it carries the version. The first article that names
+    # the build wins; the line's own article is kept when none does, because its notes are the notes
+    # of the line the build belongs to. The count is taken from the matches themselves, because a
+    # lookup that finds nothing answers nothing, and an absent answer counted as one would report
+    # every page as documenting the build.
+    $NotesHeading = $NotesCandidateArticle ? $NotesCandidateArticle.SelectNodes("//*[self::h1 or self::h2 or self::h3 or self::h4][contains(., '${NotesBuildVersion}')]") : $null
+    if ($NotesHeading -and $NotesHeading.Count -gt 0) {
+      $NotesArticleLink = $NotesCandidateLink
+      $NotesArticle = $NotesCandidateArticle
+      break
     }
+    if (-not $NotesArticle) { $NotesArticle = $NotesCandidateArticle }
   }
   if (-not $NotesArticle) {
     $this.Log("The release-notes section lists no article for BlueStacks $NotesMajorMinorVersion", 'Warning')
@@ -306,17 +347,7 @@ if ($TargetVersion) {
     # has moved on, so it is read from the archive index rather than guessed, and the index is far
     # larger than one build needs, so the version is handed to the service as a filter.
     $ArchivedInstallerLinks = @(
-      $ArchiveIndexContent = $null
-      for ($ArchiveAttempt = 1; -not $ArchiveIndexContent; $ArchiveAttempt++) {
-        try {
-          # The index is rebuilt on request, so a first attempt can answer that it is temporarily busy.
-          $ArchiveIndexContent = (Invoke-WebRequest -Uri "https://web.archive.org/cdx/search/cdx?url=ak-build.bluestacks.com&matchType=domain&output=json&filter=statuscode:200&filter=original:.*$([regex]::Escape($TargetVersion)).*&collapse=urlkey&limit=200" -ConnectionTimeoutSeconds 120 -OperationTimeoutSeconds 120 -ErrorAction Stop).Content
-        } catch {
-          if ($ArchiveAttempt -ge 4) { throw "The archive index of the download host could not be read: ${_}" }
-          Start-Sleep -Seconds ([Math]::Pow(2, $ArchiveAttempt))
-        }
-      }
-      $ArchiveIndexContent | ConvertFrom-Json | Select-Object -Skip 1 | ForEach-Object -Process {
+      Get-BlueStacksArchiveContent -Uri "https://web.archive.org/cdx/search/cdx?url=ak-build.bluestacks.com&matchType=domain&output=json&filter=statuscode:200&filter=original:.*$([regex]::Escape($TargetVersion)).*&collapse=urlkey&limit=200" | ConvertFrom-Json | Select-Object -Skip 1 | ForEach-Object -Process {
         $ArchiveUrl = [string]$_[2]
         $ArchiveMatch = [regex]::Match($ArchiveUrl, "/windows/[^/]+/$([regex]::Escape($TargetVersion))(?:/[0-9a-f]{16,})?/(?:x64|x86)/BlueStacks-Installer_$([regex]::Escape($TargetVersion))_(?<Architecture>amd64|x86)_native\.exe$")
         if ($ArchiveMatch.Success) {
@@ -712,7 +743,7 @@ if ($Status -match 'New|Changed|Updated') {
             # The captures of one page are a small, dated record, so the index is asked for the window
             # around the release instead of for whatever the page read like years later.
             $TaglineUris = @(
-              (Get-BlueStacksPageContent -Uri "https://web.archive.org/cdx/search/cdx?url=$([Uri]::EscapeDataString($TaglinePage.ArchiveUrl))&output=json&fl=timestamp&filter=statuscode:200&from=$($TaglineReleaseTime.AddDays(-30).ToString('yyyyMMdd'))&to=$($TaglineReleaseTime.AddDays(90).ToString('yyyyMMdd'))&limit=200" | ConvertFrom-Json) | Select-Object -Skip 1 | ForEach-Object -Process {
+              Get-BlueStacksArchiveContent -Uri "https://web.archive.org/cdx/search/cdx?url=$([Uri]::EscapeDataString($TaglinePage.ArchiveUrl))&output=json&fl=timestamp&filter=statuscode:200&from=$($TaglineReleaseTime.AddDays(-30).ToString('yyyyMMdd'))&to=$($TaglineReleaseTime.AddDays(90).ToString('yyyyMMdd'))&limit=200" | ConvertFrom-Json | Select-Object -Skip 1 | ForEach-Object -Process {
                 $TaglineCaptureTime = [datetime]::MinValue
                 if ([datetime]::TryParseExact([string]$_[0], 'yyyyMMddHHmmss', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$TaglineCaptureTime)) {
                   [pscustomobject]@{
@@ -737,7 +768,7 @@ if ($Status -match 'New|Changed|Updated') {
           # The archive answers with an empty set when it holds no capture near the date, and reading a
           # property it does not have is an error under the strict mode the runner enables.
           $SnapshotProperty = (
-            Get-BlueStacksPageContent -Uri "https://archive.org/wayback/available?url=$([Uri]::EscapeDataString($TaglinePage.ArchiveUrl))&timestamp=$(
+            Get-BlueStacksArchiveContent -Uri "https://archive.org/wayback/available?url=$([Uri]::EscapeDataString($TaglinePage.ArchiveUrl))&timestamp=$(
               # The archive lookup takes the timestamp as yyyyMMdd. A run that delivers the release the
               # site serves holds the date in the state as yyyy-MM-dd, and a run without one looks up
               # the capture nearest today.
