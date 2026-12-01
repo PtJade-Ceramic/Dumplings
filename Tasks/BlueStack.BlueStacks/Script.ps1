@@ -765,84 +765,101 @@ if ($Status -match 'New|Changed|Updated') {
   # The default language is captured at the site root. The root answers with the Chinese page today,
   # so the download page stands in for it when the archive has no capture.
   $MarketingTagline = @(
-    foreach (
-      $TaglinePage in @(
-        [pscustomobject]@{
-          ArchiveUrl = 'https://www.bluestacks.com/'
-          LiveUrl    = 'https://www.bluestacks.com/download.html'
-        }
-        (Get-BlueStacksPageContent -Uri 'https://www.bluestacks.com/download.html' | ConvertFrom-Html).SelectNodes('//link[@rel="alternate"][@href][@hreflang]') | Where-Object -FilterScript { $_.GetAttributeValue('hreflang', '') -cne 'x-default' } | ForEach-Object -Process {
-          $_.GetAttributeValue('href', '') -replace '/download\.html$', '/index.html' | ForEach-Object {
-            [pscustomobject]@{
-              ArchiveUrl = $_
-              LiveUrl    = $_
-            }
+    # The archive answers a client that asks for many pages in a row by dropping some requests, so a
+    # page that was not read is asked for again once the rest are done: the pages that were read in
+    # between give the archive the time it needed, which is what a wait inside one page cannot do.
+    $TaglinePendingPages = @(
+      [pscustomobject]@{
+        ArchiveUrl = 'https://www.bluestacks.com/'
+        LiveUrl    = 'https://www.bluestacks.com/download.html'
+        Answered   = $false
+      }
+      (Get-BlueStacksPageContent -Uri 'https://www.bluestacks.com/download.html' | ConvertFrom-Html).SelectNodes('//link[@rel="alternate"][@href][@hreflang]') | Where-Object -FilterScript { $_.GetAttributeValue('hreflang', '') -cne 'x-default' } | ForEach-Object -Process {
+        $_.GetAttributeValue('href', '') -replace '/download\.html$', '/index.html' | ForEach-Object {
+          [pscustomobject]@{
+            ArchiveUrl = $_
+            LiveUrl    = $_
+            Answered   = $false
           }
         }
-      )
-    ) {
-      # The tagline is marketing copy, so it belongs to the release it shipped with. A targeted run
-      # describes a release the site no longer serves, so its live page states a later release and is
-      # never read for it: the capture the archive holds nearest the release date supplies it instead,
-      # and a capture taken outside the release window is not that release's copy either, so the
-      # language keeps the statement the published manifests already hold rather than borrowing one
-      # from today. A normal run delivers the release the site serves, so its live page is that
-      # release's own statement and the archive only stands in for a page it never captured.
-      $TaglineWindow = $null
-      if ($TargetVersion -and $TaglineReleaseTime) {
-        # A page carries the copy of the release it was captured near, so a capture two months before
-        # the release is the statement the release shipped with while one taken much later is not.
-        $TaglineWindow = @($TaglineReleaseTime.AddDays(-60), $TaglineReleaseTime.AddDays(120))
       }
-      $TaglineContent = $null
-      if ($TargetVersion) {
-        if ($TaglineWindow) {
-          try {
-            $TaglineArchived = Get-BlueStacksArchivedPage -Uri $TaglinePage.ArchiveUrl -Date $TaglineReleaseTime
-            if (-not $TaglineArchived.Date -or $TaglineArchived.Date -lt $TaglineWindow[0] -or $TaglineArchived.Date -gt $TaglineWindow[1]) {
-              $this.Log("The archive states no capture of $($TaglinePage.ArchiveUrl) near this release; the nearest is $($TaglineArchived.Stamp)", 'Verbose')
-            } else {
-              $TaglineContent = $TaglineArchived.Content
+    )
+    for ($TaglinePass = 1; $TaglinePass -le 2 -and $TaglinePendingPages.Count -gt 0; $TaglinePass++) {
+      $TaglineUnreadPages = @()
+      foreach ($TaglinePage in $TaglinePendingPages) {
+        # The tagline is marketing copy, so it belongs to the release it shipped with. A targeted run
+        # describes a release the site no longer serves, so its live page states a later release and is
+        # never read for it: the capture the archive holds nearest the release date supplies it instead,
+        # and a capture taken outside the release window is not that release's copy either, so the
+        # language keeps the statement the published manifests already hold rather than borrowing one
+        # from today. A normal run delivers the release the site serves, so its live page is that
+        # release's own statement and the archive only stands in for a page it never captured.
+        $TaglineWindow = $null
+        if ($TargetVersion -and $TaglineReleaseTime) {
+          # A page carries the copy of the release it was captured near, so a capture two months before
+          # the release is the statement the release shipped with while one taken much later is not.
+          $TaglineWindow = @($TaglineReleaseTime.AddDays(-60), $TaglineReleaseTime.AddDays(120))
+        }
+        $TaglineContent = $null
+        if ($TargetVersion) {
+          if ($TaglineWindow) {
+            try {
+              $TaglineArchived = Get-BlueStacksArchivedPage -Uri $TaglinePage.ArchiveUrl -Date $TaglineReleaseTime
+              # The archive answered, so the copy it holds nearest the release is known and a second
+              # request would return the same one.
+              $TaglinePage | Add-Member -NotePropertyName Answered -NotePropertyValue $true -Force
+              if (-not $TaglineArchived.Date -or $TaglineArchived.Date -lt $TaglineWindow[0] -or $TaglineArchived.Date -gt $TaglineWindow[1]) {
+                $this.Log("The archive states no capture of $($TaglinePage.ArchiveUrl) near this release; the nearest is $($TaglineArchived.Stamp)", 'Verbose')
+              } else {
+                $TaglineContent = $TaglineArchived.Content
+              }
+            } catch {
+              $this.Log("Failed to read the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
             }
-          } catch {
-            $this.Log("Failed to read the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
+          } else {
+            $this.Log("The release date is unknown, so the archived copy of $($TaglinePage.ArchiveUrl) cannot be dated", 'Verbose')
           }
         } else {
-          $this.Log("The release date is unknown, so the archived copy of $($TaglinePage.ArchiveUrl) cannot be dated", 'Verbose')
-        }
-      } else {
-        try {
-          $TaglineContent = Get-BlueStacksPageContent -Uri $TaglinePage.LiveUrl
-        } catch {
-          $this.Log("Failed to read the marketing page $($TaglinePage.LiveUrl): ${_}", 'Warning')
-        }
-        if (-not $TaglineContent) {
-          # The site serves this release, so the archive is only read for a page that did not answer.
           try {
-            $TaglineContent = (Get-BlueStacksArchivedPage -Uri $TaglinePage.ArchiveUrl -Date ($TaglineReleaseTime ?? $this.CurrentState['ReleaseTime'])).Content
+            $TaglineContent = Get-BlueStacksPageContent -Uri $TaglinePage.LiveUrl
+            $TaglinePage | Add-Member -NotePropertyName Answered -NotePropertyValue $true -Force
           } catch {
-            $this.Log("Failed to read the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Warning')
+            $this.Log("Failed to read the marketing page $($TaglinePage.LiveUrl): ${_}", 'Warning')
           }
-        }
-      }
-
-      if ($TaglineContent) {
-        try {
-          $SourcePage = $TaglineContent | ConvertFrom-Html
-          $TaglineLanguage = $SourcePage.SelectSingleNode('//html')?.GetAttributeValue('lang', '')
-          $TaglineDescription = [System.Net.WebUtility]::HtmlDecode($SourcePage.SelectSingleNode('//meta[@name="description"]')?.GetAttributeValue('content', '') ?? '').Trim()
-          if ([string]::IsNullOrWhiteSpace($TaglineLanguage) -or [string]::IsNullOrWhiteSpace($TaglineDescription)) {
-            $this.Log("The marketing page of $($TaglinePage.ArchiveUrl) states no tagline", 'Verbose')
-          } else {
-            [pscustomobject]@{
-              Language    = $TaglineLanguage
-              Description = $TaglineDescription
+          if (-not $TaglineContent) {
+            # The site serves this release, so the archive is only read for a page that did not answer.
+            try {
+              $TaglineContent = (Get-BlueStacksArchivedPage -Uri $TaglinePage.ArchiveUrl -Date ($TaglineReleaseTime ?? $this.CurrentState['ReleaseTime'])).Content
+              $TaglinePage | Add-Member -NotePropertyName Answered -NotePropertyValue $true -Force
+            } catch {
+              $this.Log("Failed to read the archived copy of $($TaglinePage.ArchiveUrl): ${_}", 'Warning')
             }
           }
-        } catch {
-          $this.Log("Failed to read the marketing page of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
+        }
+
+        if ($TaglineContent) {
+          try {
+            $SourcePage = $TaglineContent | ConvertFrom-Html
+            $TaglineLanguage = $SourcePage.SelectSingleNode('//html')?.GetAttributeValue('lang', '')
+            $TaglineDescription = [System.Net.WebUtility]::HtmlDecode($SourcePage.SelectSingleNode('//meta[@name="description"]')?.GetAttributeValue('content', '') ?? '').Trim()
+            if ([string]::IsNullOrWhiteSpace($TaglineLanguage) -or [string]::IsNullOrWhiteSpace($TaglineDescription)) {
+              $this.Log("The marketing page of $($TaglinePage.ArchiveUrl) states no tagline", 'Verbose')
+            } else {
+              [pscustomobject]@{
+                Language    = $TaglineLanguage
+                Description = $TaglineDescription
+              }
+            }
+          } catch {
+            $this.Log("Failed to read the marketing page of $($TaglinePage.ArchiveUrl): ${_}", 'Verbose')
+          }
+        } else {
+          $TaglineUnreadPages += $TaglinePage
         }
       }
+      # A page that answered with a capture outside the window is not asked for again, because the
+      # archive already said which copy it holds nearest the release.
+      $TaglinePendingPages = @($TaglineUnreadPages | Where-Object -FilterScript { -not $_.Answered })
     }
   )
 
