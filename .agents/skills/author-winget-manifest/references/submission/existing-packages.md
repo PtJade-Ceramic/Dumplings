@@ -34,6 +34,8 @@ The highest eligible manifest version wins, followed by PR update time and PR nu
 
 The shared updater checks the captured PR head, complete file delta, and branch permissions. It replaces the unmerged version in one commit and preserves any captured published-version removal. Already deleted files are not deleted a second time. Published files outside the approved removal remain untouched.
 
+A commit that repeats the content of the branch is dropped before the update: a run that had nothing to write used to leave such a step behind, so the request gained a review that reviewed nothing. The branch reference moves back to the first commit that changed it, which keeps every file exactly as it was, and only a commit carrying this automation's own marker is dropped. A branch that moved since the head was captured is left alone, because the commits examined would not be the ones that were read.
+
 `RemoveLastVersion: true` can add removal of the latest published version to an addition-only PR. An unchanged installer URL can request the same removal automatically. If the PR already removes a different version, an explicit removal fails rather than expanding the PR to delete two versions. An inferred removal warns and preserves the existing removal plan. A failed inferred removal read also warns, matching normal submission behavior. The published version must be available on the PR branch before a new removal can be added.
 
 `RemoveLastVersion: false` prevents a new removal. It does not restore files that the selected PR already removes.
