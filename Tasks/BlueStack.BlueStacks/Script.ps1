@@ -772,6 +772,12 @@ if ($Status -match 'New|Changed|Updated') {
   }
 
   # Publisher metadata
+  # The publisher writes its own marketing copy, misspellings included, and a package states the
+  # product rather than the typo. Each entry is the text a page writes and what that page means; the
+  # release notes are left alone, because they are the text a reader compares against the release.
+  $MarketingCorrection = [ordered]@{
+    "d'appplication" = "d'application"
+  }
   # The default language is captured at the site root. The root answers with the Chinese page today,
   # so the download page stands in for it when the archive has no capture.
   $MarketingTagline = @(
@@ -844,6 +850,11 @@ if ($Status -match 'New|Changed|Updated') {
           if ([string]::IsNullOrWhiteSpace($TaglineLanguage) -or [string]::IsNullOrWhiteSpace($TaglineDescription)) {
             $this.Log("The marketing page of $($TaglinePage.ArchiveUrl) states no tagline", 'Verbose')
           } else {
+            foreach ($Misspelling in $MarketingCorrection.Keys) {
+              if (-not $TaglineDescription.Contains($Misspelling)) { continue }
+              $TaglineDescription = $TaglineDescription.Replace($Misspelling, $MarketingCorrection[$Misspelling])
+              $this.Log("The marketing page of $($TaglinePage.ArchiveUrl) writes `"${Misspelling}`" where it means `"$($MarketingCorrection[$Misspelling])`"; the manifest states the latter", 'Verbose')
+            }
             [pscustomobject]@{
               Language    = $TaglineLanguage
               Description = $TaglineDescription
