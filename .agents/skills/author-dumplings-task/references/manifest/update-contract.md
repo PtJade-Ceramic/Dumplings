@@ -191,7 +191,7 @@ $this.CurrentState.Locale += [ordered]@{
 }
 ```
 
-Before applying locale entries, the updater removes old `ReleaseNotes`. A task must provide notes for the new release or leave them absent. It updates an existing copyright year, normalizes tags, and keeps `Moniker` only in the default locale. Installer parser names and publishers never overwrite locale `PackageName` or `Publisher`.
+Before applying locale entries, the updater removes old `ReleaseNotes`. A task must provide notes for the new release or leave them absent. It moves the last year of an inherited copyright statement to the year of the release being written, which is the year the installer of that release states; a version rewritten years after it shipped therefore keeps its own year instead of claiming the current one. It normalizes tags, and keeps `Moniker` only in the default locale. Installer parser names and publishers never overwrite locale `PackageName` or `Publisher`.
 
 ## Rewriting A Published Version
 

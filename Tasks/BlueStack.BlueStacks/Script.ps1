@@ -741,15 +741,23 @@ if ($Status -match 'New|Changed|Updated') {
         Remove-Item -LiteralPath $CopyrightExtractPath -Recurse -Force -ErrorAction Ignore
       }
 
+      # The installer names a language and a region, while a locale document may name only the language,
+      # so the statement is looked up from the most specific name to the least: the exact tag, then the
+      # region a document names, then the only file of that language. A language the installer states
+      # for several regions and the document does not name one of them stays unstated here, because two
+      # regional statements are not the same text and the published manifests already hold one.
+      if ($InstallerCopyright.Count -eq 0) { $this.Log('The installer carries no copyright statement', 'Verbose') }
       foreach ($LocaleTag in $AuthoredTags) {
-        # The installer names a language and a region, while a locale document may name only the
-        # language, so an exact tag is preferred and a single regional file is the fallback.
         $Language = @($InstallerCopyright.Keys | Where-Object -FilterScript { $_ -ceq $LocaleTag })
         if ($Language.Count -eq 0) {
-          $Language = @($InstallerCopyright.Keys | Where-Object -FilterScript { ($_ -split '-')[0] -ieq ($LocaleTag -split '-')[0] })
+          $LanguageCandidates = @($InstallerCopyright.Keys | Where-Object -FilterScript { ($_ -split '-')[0] -ieq ($LocaleTag -split '-')[0] })
+          if ($LanguageCandidates.Count -gt 1) {
+            $LanguageCandidates = @($LanguageCandidates | Where-Object -FilterScript { $_ -ieq $LocaleTag })
+          }
+          $Language = $LanguageCandidates
         }
         if ($Language.Count -ne 1) {
-          $this.Log("The installer carries no single copyright statement for the ${LocaleTag} locale", 'Verbose')
+          $this.Log("The installer states no single copyright statement for the ${LocaleTag} locale; it carries: $(($InstallerCopyright.Keys | Sort-Object) -join ', ')", 'Verbose')
           continue
         }
         $this.CurrentState.Locale += [ordered]@{
