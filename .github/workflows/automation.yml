@@ -21,34 +21,29 @@ jobs:
         with:
           cache-path: ${{ runner.temp }}\DumplingsPowerShellModules
           cache-key: dumplings-pwsh-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Dumplings/PowerShellModules.psd1') }}
-      - name: Compare the ref names and the ref patch
+      - name: Warm the origin before creating a ref at an upstream commit
         run: |
           $ErrorActionPreference = 'Stop'
           Set-StrictMode -Version 3
           Import-Module .\Modules\PackageModule\PackageModule.psm1 -Force
-          $old = '8b81e6deac83bb55a53a2b375214f1ab417ea1e1'
-          $head = (Get-WinGetGitHubBranch -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master').object.sha
-          "head=$head"
-          $names = @("ByteDance.Feishu-4.8.3-$(Get-Random -Maximum 999999)", "probe-$(Get-Random -Maximum 999999)")
-          foreach ($n in $names) {
-            try {
-              $b = New-WinGetGitHubBranch -Name $n -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha $old
-              "create-old[$n]=ok $($b.object.sha)"
-              Remove-WinGetGitHubBranch -Name $n -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs'
-            } catch {
-              "create-old[$n]=ERROR $_"
-            }
-          }
-          $patched = "probe-patch-$(Get-Random -Maximum 999999)"
-          $b = New-WinGetGitHubBranch -Name $patched -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master'
-          "created-at-head=$($b.object.sha)"
+          $old = '9403c9b2d1d3b8d1b021376598ed35c83ade2968'
+          $first = "probe-cold-$(Get-Random -Maximum 999999)"
           try {
-            $r = Invoke-GitHubApi -Uri "https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/refs/heads/$patched" -Method Patch -Body @{ sha = $old; force = $true }
-            "patch=ok $($r.object.sha)"
+            $b = New-WinGetGitHubBranch -Name $first -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha $old
+            "cold-create=ok $($b.object.sha)"
           } catch {
-            "patch=ERROR $_"
+            "cold-create=ERROR $($_.Exception.Message)"
           }
-          Remove-WinGetGitHubBranch -Name $patched -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs'
+          $second = "probe-warm-$(Get-Random -Maximum 999999)"
+          try {
+            $null = Invoke-GitHubApi -Uri "https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/commits/$old"
+            "origin-commit=ok"
+            $b = New-WinGetGitHubBranch -Name $second -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha $old
+            "warm-create=ok $($b.object.sha)"
+          } catch {
+            "warm-create=ERROR $($_.Exception.Message)"
+          }
+          foreach ($n in $first, $second) { try { Remove-WinGetGitHubBranch -Name $n -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' } catch { } }
           "cleaned"
         working-directory: Dumplings
         shell: pwsh
