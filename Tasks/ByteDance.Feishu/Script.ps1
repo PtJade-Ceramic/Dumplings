@@ -169,10 +169,12 @@ if ($TargetVersion) {
     }
   }
   # Publisher metadata
-  # The support page is the help centre of every language. The package page is left to the documents
-  # the rewrite inherits: the release era's own page links its primary 立即下载 button, its header
-  # button, and its footer entry to /download, so the published localized page is the publisher's
-  # statement rather than a value to replace with the site root.
+  # The help centre states one address for every language because it answers each reader in their own:
+  # asked with an en-US visitor it serves /hc/en-US/, and with a zh-CN visitor /hc/zh-CN/. The package
+  # page is left to the documents the rewrite inherits, because the site does not answer a visitor in
+  # their language: the root always serves the Chinese page, so a localized address is what the
+  # publisher states. The release era's own page links its primary 立即下载 button, its header button,
+  # and its footer entry to /download, which is the address the Chinese document carries.
   $this.CurrentState.Locale += @(
     [ordered]@{Key = 'PublisherSupportUrl'; Value = 'https://www.feishu.cn/hc' }
     # The moniker belongs to the default localization, which is the language the task states when
