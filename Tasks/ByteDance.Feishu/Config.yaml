@@ -1,3 +1,9 @@
 Type: PackageTask
 WinGetIdentifier: ByteDance.Feishu
 Skip: false
+# A run that rewrites a version already open as a pull request updates that request in place, so the
+# review already spent on it stays where it is instead of the submission closing it and opening
+# another. The trusted account is the one that authors the pull requests of this fork.
+WinGetExistingPackageAction: UpdatePullRequest
+WinGetExistingPackageTrustedUsers:
+- PtJade-Ceramic
