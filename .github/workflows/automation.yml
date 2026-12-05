@@ -21,20 +21,35 @@ jobs:
         with:
           cache-path: ${{ runner.temp }}\DumplingsPowerShellModules
           cache-key: dumplings-pwsh-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Dumplings/PowerShellModules.psd1') }}
-      - name: Call the module function with the old base
+      - name: Compare the ref names and the ref patch
         run: |
           $ErrorActionPreference = 'Stop'
           Set-StrictMode -Version 3
           Import-Module .\Modules\PackageModule\PackageModule.psm1 -Force
-          $name = "probe-" + [guid]::NewGuid().ToString('N').Substring(0, 8)
-          try {
-            $b = New-WinGetGitHubBranch -Name $name -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha '8b81e6deac83bb55a53a2b375214f1ab417ea1e1'
-            "created=$($b.object.sha) ref=$($b.ref)"
-            Remove-WinGetGitHubBranch -Name $name -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs'
-            "deleted"
-          } catch {
-            "ERROR: $_"
+          $old = '8b81e6deac83bb55a53a2b375214f1ab417ea1e1'
+          $head = (Get-WinGetGitHubBranch -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master').object.sha
+          "head=$head"
+          $names = @("ByteDance.Feishu-4.8.3-$(Get-Random -Maximum 999999)", "probe-$(Get-Random -Maximum 999999)")
+          foreach ($n in $names) {
+            try {
+              $b = New-WinGetGitHubBranch -Name $n -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha $old
+              "create-old[$n]=ok $($b.object.sha)"
+              Remove-WinGetGitHubBranch -Name $n -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs'
+            } catch {
+              "create-old[$n]=ERROR $_"
+            }
           }
+          $patched = "probe-patch-$(Get-Random -Maximum 999999)"
+          $b = New-WinGetGitHubBranch -Name $patched -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master'
+          "created-at-head=$($b.object.sha)"
+          try {
+            $r = Invoke-GitHubApi -Uri "https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/refs/heads/$patched" -Method Patch -Body @{ sha = $old; force = $true }
+            "patch=ok $($r.object.sha)"
+          } catch {
+            "patch=ERROR $_"
+          }
+          Remove-WinGetGitHubBranch -Name $patched -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs'
+          "cleaned"
         working-directory: Dumplings
         shell: pwsh
         env:
