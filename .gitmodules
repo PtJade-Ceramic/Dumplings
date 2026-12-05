@@ -3,7 +3,7 @@
 	url = https://github.com/SpecterShell/Dumplings.Core
 [submodule "Modules/PackageModule"]
 	path = Modules/PackageModule
-	url = https://github.com/SpecterShell/Dumplings.PackageModule
+	url = https://github.com/PtJade-Ceramic/Dumplings.PackageModule
 [submodule "Modules/InstallerParsers"]
 	path = Modules/InstallerParsers
 	url = https://github.com/SpecterShell/Dumplings.InstallerParsers.git
