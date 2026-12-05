@@ -16,11 +16,16 @@ jobs:
         with:
           path: Dumplings
           submodules: true
+      - name: Setup PowerShell modules
+        uses: ./Dumplings/.github/actions/setup-powershell-modules
+        with:
+          cache-path: ${{ runner.temp }}\DumplingsPowerShellModules
+          cache-key: dumplings-pwsh-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Dumplings/PowerShellModules.psd1') }}
       - name: Call the module function with the old base
         run: |
-          Import-Module .\Modules\PackageModule\PackageModule.psm1 -Force
           $ErrorActionPreference = 'Stop'
           Set-StrictMode -Version 3
+          Import-Module .\Modules\PackageModule\PackageModule.psm1 -Force
           $name = "probe-" + [guid]::NewGuid().ToString('N').Substring(0, 8)
           try {
             $b = New-WinGetGitHubBranch -Name $name -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha '8b81e6deac83bb55a53a2b375214f1ab417ea1e1'
