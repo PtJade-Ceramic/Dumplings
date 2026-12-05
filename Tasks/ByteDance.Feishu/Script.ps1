@@ -250,29 +250,27 @@ if ($TargetVersion) {
   }
 
   # ShortDescription and Description
-  # The home page states the tagline and the sentence under it as the two halves of its headline.
-  $HomeHero = $HomeIsOwnSite ? [regex]::Match($HomePage, '"tag":"FeishuHomeH1Title".*?"property":(?<Property>\{[^{}]*\})', 'Singleline') : $null
-  if (-not $HomeHero -or -not $HomeHero.Success) {
-    $this.Log('The archived home page states no tagline', 'Verbose')
-  } elseif ($HomeLocale) {
-    try {
-      $HeroProperty = $HomeHero.Groups['Property'].Value | ConvertFrom-Json -AsHashtable
-      if ([string]::IsNullOrWhiteSpace([string]$HeroProperty['first']) -or [string]::IsNullOrWhiteSpace([string]$HeroProperty['second'])) {
-        $this.Log('The archived home page states no tagline', 'Verbose')
-      } else {
-        $this.CurrentState.Locale += [ordered]@{
-          Locale = $HomeLocale
-          Key    = 'ShortDescription'
-          Value  = ([string]$HeroProperty['first']).Trim()
-        }
-        $this.CurrentState.Locale += [ordered]@{
-          Locale = $HomeLocale
-          Key    = 'Description'
-          Value  = ([string]$HeroProperty['second']).Trim()
-        }
+  # The page states the product summary in its description metadata and closes that summary with the
+  # sentence it sets as its headline, which is the tagline. An older build states the headline as two
+  # halves instead, a short tagline and the sentence under it. Both forms are read, so the fields come
+  # from the release era's own words rather than from the documents the rewrite inherits.
+  if ($HomeIsOwnSite) {
+    $PageStatement = Get-HtmlPageTagline -Content $HomePage -HeroLabel 'FeishuHomeH1Title'
+    $Tagline = $PageStatement.Tagline
+    $Summary = $PageStatement.Summary ? $PageStatement.Summary : $PageStatement.Subtitle
+    if (-not $Tagline -or -not $Summary) {
+      $this.Log('The archived home page states no tagline', 'Verbose')
+    } elseif ($HomeLocale) {
+      $this.CurrentState.Locale += [ordered]@{
+        Locale = $HomeLocale
+        Key    = 'ShortDescription'
+        Value  = $Tagline
       }
-    } catch {
-      $this.Log("Failed to read the tagline of the archived home page: ${_}", 'Verbose')
+      $this.CurrentState.Locale += [ordered]@{
+        Locale = $HomeLocale
+        Key    = 'Description'
+        Value  = $Summary
+      }
     }
   }
 
