@@ -227,26 +227,15 @@ if ($TargetVersion) {
     throw 'The release date is unknown, so the archived home page cannot be dated'
   }
 
-  $HomePage = $null
-  $HomeCapture = $null
-  for ($Attempt = 1; ; $Attempt++) {
-    try {
-      $HomeResponse = Invoke-WebRequest -Uri "https://web.archive.org/web/$($EvidenceDate.ToString('yyyyMMdd'))id_/https://www.feishu.cn/" -MaximumRedirection 5 -ConnectionTimeoutSeconds 20 -OperationTimeoutSeconds 60 -ErrorAction Stop
-      $HomePage = $HomeResponse.Content
-      # The archive answers with the capture nearest the date, so the capture it answered with is
-      # reported instead of the date that was asked for.
-      $HomeCapture = [regex]::Match($HomeResponse.BaseResponse.RequestMessage.RequestUri.AbsoluteUri, '/web/(?<Stamp>\d{8,14})').Groups['Stamp'].Value
-      break
-    } catch {
-      if ($Attempt -ge 4) { throw }
-      Start-Sleep -Seconds (5 * $Attempt)
-    }
-  }
-  $this.Log("The home page of $($EvidenceDate.ToString('yyyy-MM-dd')) is read from the capture ${HomeCapture}", 'Info')
+  # The archive answers with the capture nearest the date, so the capture it answered with is reported
+  # instead of the date that was asked for, and a slow or rate-limited answer is retried.
+  $ArchivedPage = Get-WinGetArchivedPage -Uri 'https://www.feishu.cn/' -Date $EvidenceDate
+  $HomePage = $ArchivedPage.Content
+  $this.Log("The home page of $($EvidenceDate.ToString('yyyy-MM-dd')) is read from the capture $($ArchivedPage.Capture)", 'Info')
   # The page names the language it is written in, so the text it states belongs to the published
   # locale of that language rather than to a locale guessed from the address.
   $HomeLanguage = [regex]::Match($HomePage, '<html[^>]+lang="(?<Language>[^"]+)"').Groups['Language'].Value
-  $HomeLocale = @($PublishedLocales | Where-Object -FilterScript { $HomeLanguage -and ($_ -split '-')[0] -ieq ($HomeLanguage -split '-')[0] }) | Select-Object -First 1
+  $HomeLocale = Resolve-WinGetLocaleTag -Language $HomeLanguage -DeclaredTag $PublishedLocales
   if (-not $HomeLocale) {
     $this.Log("The published set states no locale for the language the home page is written in (${HomeLanguage})", 'Warning')
   }
