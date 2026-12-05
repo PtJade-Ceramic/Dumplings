@@ -235,17 +235,24 @@ if ($TargetVersion) {
   $HomePage = $ArchivedPage.Content
   $this.Log("The home page of $($EvidenceDate.ToString('yyyy-MM-dd')) is read from the capture $($ArchivedPage.Capture)", 'Info')
   # The page names the language it is written in, so the text it states belongs to the published
-  # locale of that language rather than to a locale guessed from the address.
+  # locale of that language rather than to a locale guessed from the address. A crawl answers a
+  # visitor from outside the publisher's market with the international site, whose menu and wording
+  # describe another product, so a capture that is not the publisher's own page is reported instead
+  # of being read.
   $HomeLanguage = [regex]::Match($HomePage, '<html[^>]+lang="(?<Language>[^"]+)"').Groups['Language'].Value
   $HomeLocale = Resolve-WinGetLocaleTag -Language $HomeLanguage -DeclaredTag $PublishedLocales
   if (-not $HomeLocale) {
     $this.Log("The published set states no locale for the language the home page is written in (${HomeLanguage})", 'Warning')
   }
+  $HomeIsOwnSite = $HomeLanguage -match '^zh' -and $HomePage -notmatch 'larksuite\.com'
+  if (-not $HomeIsOwnSite) {
+    $this.Log("The capture $($ArchivedPage.Capture) is the publisher's international site (${HomeLanguage}), so it states neither this package's menu nor its wording", 'Warning')
+  }
 
   # ShortDescription and Description
   # The home page states the tagline and the sentence under it as the two halves of its headline.
-  $HomeHero = [regex]::Match($HomePage, '"tag":"FeishuHomeH1Title".*?"property":(?<Property>\{[^{}]*\})', 'Singleline')
-  if (-not $HomeHero.Success) {
+  $HomeHero = $HomeIsOwnSite ? [regex]::Match($HomePage, '"tag":"FeishuHomeH1Title".*?"property":(?<Property>\{[^{}]*\})', 'Singleline') : $null
+  if (-not $HomeHero -or -not $HomeHero.Success) {
     $this.Log('The archived home page states no tagline', 'Verbose')
   } elseif ($HomeLocale) {
     try {
@@ -276,15 +283,15 @@ if ($TargetVersion) {
   # footer menu is read: it is the publisher's own list of the pages a reader can visit. A page the
   # menu does not name is left out of the list, and the address is the one the page states, because
   # the publisher moves the section a page lives in between releases.
-  $FooterStart = $HomePage.IndexOf('copyrights')
-  $FooterMenu = $FooterStart -ge 0 ? $HomePage.Substring($FooterStart) : $HomePage
   $HomeLinks = @(
-    [regex]::Matches($FooterMenu, '\\"label\\":\s*\\"(?<Label>[^"\\]+)\\",\s*(?:\\n\s*)?\\"path\\":\s*\\"(?<Path>[^"\\]+)\\"') | ForEach-Object -Process {
-      $Href = ($_.Groups['Path'].Value -split '\?')[0]
-      [pscustomobject]@{
-        Label = $_.Groups['Label'].Value
-        Href  = $Href
-        Path  = $Href.TrimEnd('/')
+    if ($HomeIsOwnSite) {
+      Get-HtmlMenuLink -Content $HomePage -Anchor 'copyrights' | ForEach-Object -Process {
+        $Href = ($_.Path -split '\?')[0]
+        [pscustomobject]@{
+          Label = $_.Label
+          Href  = $Href
+          Path  = $Href.TrimEnd('/')
+        }
       }
     }
   )
