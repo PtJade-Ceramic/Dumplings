@@ -116,33 +116,10 @@ $TargetVersion = $Global:DumplingsPreference['TargetVersion']
 if ($TargetVersion) {
   $PackageIdentifier = 'ByteDance.Feishu'
   # The published manifests of the requested version are the reference of this submission, so the
-  # rewrite applies to that version instead of the newest one. The set is staged byte for byte and
+  # rewrite applies to that version instead of the newest one: the set is staged byte for byte and
   # LocalRepoPath points the submission pipeline at the staged copy.
-  if (@(Get-WinGetGitHubPackageVersion -PackageIdentifier $PackageIdentifier -RepoOwner ($Global:DumplingsPreference['WinGetUpstreamRepoOwner'] ?? 'microsoft') -RepoName ($Global:DumplingsPreference['WinGetUpstreamRepoName'] ?? 'winget-pkgs') -RepoBranch ($Global:DumplingsPreference['WinGetUpstreamRepoBranch'] ?? 'master') -RootPath 'manifests') -cnotcontains $TargetVersion) {
-    throw "Version ${TargetVersion} is not published, so there is no published document to rewrite"
-  }
-  $PublishedManifests = @(Read-WinGetGitHubManifests -PackageIdentifier $PackageIdentifier -PackageVersion $TargetVersion -RepoOwner ($Global:DumplingsPreference['WinGetUpstreamRepoOwner'] ?? 'microsoft') -RepoName ($Global:DumplingsPreference['WinGetUpstreamRepoName'] ?? 'winget-pkgs') -RepoBranch ($Global:DumplingsPreference['WinGetUpstreamRepoBranch'] ?? 'master') -RootPath 'manifests')
-  if ($PublishedManifests.Count -ne 1) {
-    throw "The published manifests of version ${TargetVersion} could not be read"
-  }
-  $PublishedManifests = $PublishedManifests[0]
-
-  $ReferenceRoot = Join-Path $Env:TEMP "feishu-reference-$([guid]::NewGuid().ToString('N'))"
-  $ReferenceManifestRoot = Join-Path $ReferenceRoot 'manifests'
-  # The staged copy keeps the identity of the version it was published as, because the submission
-  # reads that version from this copy and then writes the version of this run on top of it.
-  $null = New-Item -Path (Get-WinGetLocalPackagePath -PackageIdentifier $PackageIdentifier -PackageVersion $TargetVersion -RootPath $ReferenceManifestRoot) -ItemType Directory -Force
-  $PublishedManifests['Version'] | Set-Content -Path (Get-WinGetLocalPackagePath -PackageIdentifier $PackageIdentifier -PackageVersion $TargetVersion -ManifestType 'version' -RootPath $ReferenceManifestRoot) -NoNewline
-  if ($PublishedManifests['Installer']) {
-    $PublishedManifests['Installer'] | Set-Content -Path (Get-WinGetLocalPackagePath -PackageIdentifier $PackageIdentifier -PackageVersion $TargetVersion -ManifestType 'installer' -RootPath $ReferenceManifestRoot) -NoNewline
-  }
-  $PublishedManifests['Locale'].GetEnumerator() | ForEach-Object -Process {
-    $_.Value | Set-Content -Path (Get-WinGetLocalPackagePath -PackageIdentifier $PackageIdentifier -PackageVersion $TargetVersion -ManifestType 'locale' -Locale $_.Key -RootPath $ReferenceManifestRoot) -NoNewline
-  }
-  $PreviousLocalRepoPath = $Global:DumplingsPreference['LocalRepoPath']
-  $Global:DumplingsPreference['LocalRepoPath'] = $ReferenceRoot
-
-  $PublishedModel = $PublishedManifests | ConvertFrom-WinGetManifestYaml
+  $Checkout = New-WinGetReferenceCheckout -PackageIdentifier $PackageIdentifier -PackageVersion $TargetVersion -RepoOwner ($Global:DumplingsPreference['WinGetUpstreamRepoOwner'] ?? 'microsoft') -RepoName ($Global:DumplingsPreference['WinGetUpstreamRepoName'] ?? 'winget-pkgs') -RepoBranch ($Global:DumplingsPreference['WinGetUpstreamRepoBranch'] ?? 'master') -RootPath 'manifests'
+  $PublishedModel = $Checkout.Model
 
   # Version
   $this.CurrentState.Version = $TargetVersion
@@ -169,23 +146,10 @@ if ($TargetVersion) {
   }
   if ($LocaleInstaller) {
     try {
-      $LocaleInstallerUrl = $LocaleInstaller.InstallerUrl
-      if (-not $this.InstallerFiles[$LocaleInstallerUrl]) {
-        # The artifact is hundreds of megabytes, so it is read through the package's own downloader
-        # instead of a plain web request.
-        $this.InstallerFiles[$LocaleInstallerUrl] = (Invoke-WinGetInstallerDownload -Uri $LocaleInstallerUrl -DestinationPath (New-TempFile)).DestinationPath
-      }
-      $LocaleInstallerFile = $this.InstallerFiles[$LocaleInstallerUrl]
-
       # The published hash is the evidence that the language belongs to this release, so a download
-      # that does not match it is not read.
-      $LocaleInstallerSha256 = $LocaleInstaller['InstallerSha256']
-      if ($LocaleInstallerSha256 -and (Get-FileHash -Path $LocaleInstallerFile -Algorithm SHA256).Hash -ine $LocaleInstallerSha256) {
-        throw "The installer downloaded from ${LocaleInstallerUrl} does not match the SHA256 ${LocaleInstallerSha256}"
-      }
-
-      # A version resource can state a neutral language, which names no locale.
-      $InstallerLocale = Get-PEVersionLanguage -Path $LocaleInstallerFile
+      # that does not match it is not read. A version resource can state a neutral language, which
+      # names no locale.
+      $InstallerLocale = Get-PEVersionLanguage -Path (Get-WinGetInstallerFile -Task $this -InstallerEntry $LocaleInstaller)
       if (-not $InstallerLocale) { throw 'The installer states no language' }
 
       $PublishedDefaultLocale = [string]$PublishedModel.DefaultLocalization['PackageLocale']
@@ -252,14 +216,10 @@ if ($TargetVersion) {
   # reported rather than hidden.
   $EvidenceDate = [datetime]::MinValue
   if (-not [datetime]::TryParseExact([string]$PublishedModel.InstallerDefaults['ReleaseDate'], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$EvidenceDate)) {
-    try {
-      # The file states when the publisher uploaded it, which is the release the page describes.
-      $LastModified = (Invoke-WebRequest -Uri $this.CurrentState.Installer[0].InstallerUrl -Method Head -OperationTimeoutSeconds 45 -ErrorAction Stop).Headers['Last-Modified']
-      if (-not [datetime]::TryParse($LastModified, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$EvidenceDate)) {
-        throw "The installer states no usable Last-Modified header: ${LastModified}"
-      }
-    } catch {
-      $this.Log("Failed to date the release from its installer: ${_}", 'Warning')
+    # The file states when the publisher uploaded it, which is the release the page describes. The
+    # submission dates the release the same way, so the header is read through the same helper.
+    if (-not [datetime]::TryParseExact([string](Get-WinGetInstallerReleaseDate -Uri $this.CurrentState.Installer[0].InstallerUrl -Logger $this.Log), 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$EvidenceDate)) {
+      $this.Log('Failed to date the release from its installer', 'Warning')
       $EvidenceDate = [datetime]::MinValue
     }
   }
@@ -414,12 +374,6 @@ if ($TargetVersion) {
 }
 
 $Status = $this.Check()
-if ($TargetVersion -and $Status -notmatch 'New|Changed|Updated') {
-  # A targeted rewrite resubmits a version that is already published, which is ordered at or below
-  # the tracked version, so the version comparison alone would skip the submission.
-  $this.Status.AddRange([string[]]@('Changed', 'Updated'))
-  $Status = $this.Status -join '|'
-}
 
 try {
   switch -Regex ($Status) {
@@ -480,14 +434,6 @@ try {
     }
   }
 } finally {
-  # The staged reference is an input of this run only. Leaving it in place would point the next task
-  # of this worker at a repository that publishes nothing but this package.
-  if ($ReferenceRoot) {
-    if ($PreviousLocalRepoPath) {
-      $Global:DumplingsPreference['LocalRepoPath'] = $PreviousLocalRepoPath
-    } else {
-      $null = $Global:DumplingsPreference.Remove('LocalRepoPath')
-    }
-    Remove-Item -LiteralPath $ReferenceRoot -Recurse -Force -ErrorAction Ignore
-  }
+  # The staged reference is an input of this run only, so it is released after the submission.
+  if ($Checkout) { $Checkout | Close-WinGetReferenceCheckout }
 }
