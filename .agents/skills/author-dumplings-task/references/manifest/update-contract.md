@@ -9,6 +9,7 @@
 - [Download And Parser Updates](#download-and-parser-updates)
 - [Release Date](#release-date)
 - [Locale Entries](#locale-entries)
+- [Default Locale](#default-locale)
 - [Rewriting A Published Version](#rewriting-a-published-version)
 - [Post-Processing](#post-processing)
 
@@ -16,12 +17,13 @@
 
 ```text
 Script.ps1
-  `-- CurrentState.Version / Installer[] / Locale[] / ReleaseTime
+  `-- CurrentState.Version / Installer[] / Locale[] / ReleaseTime / DefaultLocale
           |
           v
 PackageTask.Submit()
   `-- Send-WinGetManifest
         +-- read latest reference manifest
+        +-- move the default locale the state states
         +-- Update-WinGetManifest
         |    +-- match installer entries
         |    +-- download or reuse cached installers
@@ -193,6 +195,20 @@ $this.CurrentState.Locale += [ordered]@{
 
 Before applying locale entries, the updater removes old `ReleaseNotes`. A task must provide notes for the new release or leave them absent. It moves the last year of an inherited copyright statement to the year of the release being written, which is the year the installer of that release states; a version rewritten years after it shipped therefore keeps its own year instead of claiming the current one. It normalizes tags, and keeps `Moniker` only in the default locale. Installer parser names and publishers never overwrite locale `PackageName` or `Publisher`.
 
+## Default Locale
+
+A package states one language as its default: WinGet falls back to it, and its document carries the moniker. A task that knows the language better than the reference set does states it once and the submission applies it for every package the same way.
+
+```powershell
+$this.CurrentState['DefaultLocale'] = 'zh-CN'
+```
+
+- The stated language becomes the default localization and the reference default is demoted to an additional localization; both documents keep every field they hold.
+- The set has to declare a document for the stated language. A task that reads a language the published set does not declare reports that instead of inventing a document for it.
+- The installer is the product's own statement of the language its strings are written in, so a task reads the translation of the installer's version resource (`Get-PEVersionTranslation`) instead of guessing from the publisher's page or from the reference set.
+- `Send-WinGetManifest` applies the statement with `Set-WinGetManifestDefaultLocale` before the update, so a task neither reorders localizations nor edits the documents it stages.
+- A task that states nothing inherits the default locale of the reference, which is what an ordinary version update wants.
+
 ## Rewriting A Published Version
 
 A run that rewrites a published version inherits that version's documents: the installer entries keep their hashes, the locale documents keep every field the task does not author, and the submission replaces only what the state supplies. Two rules follow from that inheritance.
@@ -202,7 +218,7 @@ A run that rewrites a published version inherits that version's documents: the i
 - Publisher copy is authored as the publisher writes it, with one exception: a misspelling that the publisher repeats is corrected through a documented table in the task that states what the page writes and what it means. A package describes the product, and a hand correction in a delivered manifest would be undone by the next run that reads the page again.
 - A value that is a convention of the package rather than a publisher statement, such as the license name each locale document states, must not be authored by the task. Authoring one value for every language replaces the convention, and a run that authored it while another did not would let the two drift apart.
 - The version a rewrite inherits from is resolved from the published version list rather than assumed: a build the publisher no longer serves has no documents of its own, so the newest published version of its release line supplies them, and the run fails instead of describing the build from another release line.
-- The default locale is the language the installer states for itself, not the language the published set chose. A rewrite reads the translation of the installer's version resource, makes that language the default locale of the reference it stages, and reports a language the published set does not declare instead of inventing a document for it.
+- The default locale is the language the installer states for itself, not the language the published set chose. A rewrite states that language in `CurrentState.DefaultLocale` (see [Default Locale](#default-locale)) and reports a language the published set does not declare instead of inventing a document for it.
 
 The submission also carries the comment blocks of the published documents into the documents it writes, because a comment is not manifest data and cannot be regenerated. That is how a package keeps recording why a field it deliberately does not state is absent, such as a help-centre URL whose host answers automated validation with HTTP 403. The header of the published document is not carried, because the generated document writes its own header and an older header names the manifest version the document no longer states. A block of field placeholders is filtered line by line: the placeholder of a field the rewrite fills is dropped, and the placeholders of the fields it still omits survive beside the values it now states.
 
