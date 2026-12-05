@@ -9,24 +9,28 @@ on:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: windows-2025
     steps:
-      - name: Inspect the submission token
-        env:
-          TOKEN: ${{ secrets.GH_DUMPLINGS_TOKEN }}
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: Dumplings
+          submodules: true
+      - name: Call the module function with the old base
         run: |
-          set -u
-          api() { curl -s -o /tmp/out.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' "$@"; }
-          echo "token-length=${#TOKEN}"
-          echo "token-prefix=$(printf '%s' "$TOKEN" | cut -c1-4)"
-          echo "user=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.github.com/user | jq -r '.login // .message')"
-          echo "scopes=$(curl -sI -H "Authorization: Bearer $TOKEN" https://api.github.com/user | tr -d '\r' | grep -i '^x-oauth-scopes:' || echo none)"
-          echo "repo-exists=$(api https://api.github.com/repos/PtJade-Ceramic/winget-pkgs)"
-          echo "repo-permissions=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/PtJade-Ceramic/winget-pkgs | jq -r '.permissions | to_entries | map("\(.key)=\(.value)") | join(",")')"
-          echo "commit-old=$(api https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/commits/8b81e6deac83bb55a53a2b375214f1ab417ea1e1)"
-          head=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/ref/heads/master | jq -r '.object.sha')
-          echo "master-head=$head"
-          echo "create-at-head=$(api -X POST -d "{\"ref\":\"refs/heads/probe-head\",\"sha\":\"$head\"}" https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/refs) body=$(head -c 200 /tmp/out.json)"
-          curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/refs/heads/probe-head
-          echo "create-at-old=$(api -X POST -d '{"ref":"refs/heads/probe-old","sha":"8b81e6deac83bb55a53a2b375214f1ab417ea1e1"}' https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/refs) body=$(head -c 300 /tmp/out.json)"
-          curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/PtJade-Ceramic/winget-pkgs/git/refs/heads/probe-old
+          Import-Module .\Modules\PackageModule\PackageModule.psm1 -Force
+          $ErrorActionPreference = 'Stop'
+          Set-StrictMode -Version 3
+          $name = "probe-" + [guid]::NewGuid().ToString('N').Substring(0, 8)
+          try {
+            $b = New-WinGetGitHubBranch -Name $name -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs' -RepoBranch 'master' -SourceSha '8b81e6deac83bb55a53a2b375214f1ab417ea1e1'
+            "created=$($b.object.sha) ref=$($b.ref)"
+            Remove-WinGetGitHubBranch -Name $name -RepoOwner 'PtJade-Ceramic' -RepoName 'winget-pkgs'
+            "deleted"
+          } catch {
+            "ERROR: $_"
+          }
+        working-directory: Dumplings
+        shell: pwsh
+        env:
+          GH_DUMPLINGS_TOKEN: ${{ secrets.GH_DUMPLINGS_TOKEN }}
