@@ -169,12 +169,12 @@ if ($TargetVersion) {
     }
   }
   # Publisher metadata
-  # The package states the site root and the help centre rather than the localized entry pages the
-  # published documents name, because those two pages are what a reader of any language reaches
-  # first.
+  # The support page is the help centre of every language. The package page is left to the documents
+  # the rewrite inherits: the release era's own page links its primary 立即下载 button, its header
+  # button, and its footer entry to /download, so the published localized page is the publisher's
+  # statement rather than a value to replace with the site root.
   $this.CurrentState.Locale += @(
     [ordered]@{Key = 'PublisherSupportUrl'; Value = 'https://www.feishu.cn/hc' }
-    [ordered]@{Key = 'PackageUrl'; Value = 'https://www.feishu.cn' }
     # The moniker belongs to the default localization, which is the language the task states when
     # the installer replaces the authored default.
     [ordered]@{Locale = $this.CurrentState['DefaultLocale'] ?? [string]$PublishedModel.DefaultLocalization['PackageLocale']; Key = 'Moniker'; Value = 'feishu' }
