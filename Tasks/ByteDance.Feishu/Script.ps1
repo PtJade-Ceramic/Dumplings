@@ -238,11 +238,16 @@ if ($TargetVersion) {
   $ArchivedPage = Get-WinGetArchivedPage -Uri 'https://www.feishu.cn/' -Date $EvidenceDate
   $HomePage = $ArchivedPage.Content
   $this.Log("The home page of $($EvidenceDate.ToString('yyyy-MM-dd')) is read from the capture $($ArchivedPage.Capture)", 'Info')
+  # A crawl answers a visitor from outside the publisher's market with the international site, and the
+  # capture of that answer states both: the redirect the publisher sent and, beside it, the page the
+  # publisher served the visitor before redirecting. The reader keeps that page and names the address
+  # of the redirect, so the capture still states this package's own menu and wording.
+  if ($ArchivedPage.Redirect) {
+    $this.Log("The capture $($ArchivedPage.Capture) redirected its visitor to $($ArchivedPage.Redirect) and states the page of the publisher's own site beside the redirect", 'Info')
+  }
   # The page names the language it is written in, so the text it states belongs to the published
-  # locale of that language rather than to a locale guessed from the address. A crawl answers a
-  # visitor from outside the publisher's market with the international site, whose menu and wording
-  # describe another product, so a capture that is not the publisher's own page is reported instead
-  # of being read.
+  # locale of that language rather than to a locale guessed from the address. A capture that states
+  # no page of the publisher's own site is reported instead of being read.
   $HomeLanguage = [regex]::Match($HomePage, '<html[^>]+lang="(?<Language>[^"]+)"').Groups['Language'].Value
   $HomeLocale = Resolve-WinGetLocaleTag -Language $HomeLanguage -DeclaredTag $PublishedLocales
   if (-not $HomeLocale) {
@@ -250,7 +255,7 @@ if ($TargetVersion) {
   }
   $HomeIsOwnSite = $HomeLanguage -match '^zh' -and $HomePage -notmatch 'larksuite\.com'
   if (-not $HomeIsOwnSite) {
-    $this.Log("The capture $($ArchivedPage.Capture) is the publisher's international site (${HomeLanguage}), so it states neither this package's menu nor its wording", 'Warning')
+    $this.Log("The capture $($ArchivedPage.Capture) states no page of the publisher's own site (${HomeLanguage}), so it states neither this package's menu nor its wording", 'Warning')
   }
 
   # ShortDescription and Description

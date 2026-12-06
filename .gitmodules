@@ -6,4 +6,4 @@
 	url = https://github.com/PtJade-Ceramic/Dumplings.PackageModule
 [submodule "Modules/InstallerParsers"]
 	path = Modules/InstallerParsers
-	url = https://github.com/SpecterShell/Dumplings.InstallerParsers.git
+	url = https://github.com/PtJade-Ceramic/Dumplings.InstallerParsers.git
