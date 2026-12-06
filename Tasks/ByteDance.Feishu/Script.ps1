@@ -94,7 +94,11 @@ function Get-FeishuReleaseNotes {
         if ([string]::IsNullOrWhiteSpace($Text)) { continue }
         # An entry closes with the line that dates it, the rule that follows it, or the title of the
         # next one.
-        if ($Text -match '^(?:发布于|Updated|Released)\b' -or $Text -match '^\d{4}\.\d{2}(?:\.\d{2})?$' -or $Text -match "^[^\w]*V\d+\.\d+(?![0-9.])") { break }
+        if ($Text -match '^(?:发布于|更新于|Updated|Released)(?=[\s\d]|$)' -or $Text -match "^[^\w]*V\d+\.\d+(?![0-9.])") { break }
+        # The page dates an entry by month or day, and the date may carry the 更新 suffix.
+        $DateText = $Text -replace '\s*更新$', ''
+        $EntryDate = [datetime]::MinValue
+        if ([datetime]::TryParseExact($DateText, [string]'yyyy.MM', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$EntryDate) -or [datetime]::TryParseExact($DateText, [string]'yyyy.MM.dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$EntryDate)) { break }
         if ($Nodes[$Index].SelectSingleNode('.//hr')) { break }
         $Nodes[$Index]
       }
