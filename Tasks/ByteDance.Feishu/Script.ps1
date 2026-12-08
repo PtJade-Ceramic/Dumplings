@@ -242,9 +242,20 @@ if ($TargetVersion) {
 
   # The archive answers with the capture nearest the date, so the capture it answered with is reported
   # instead of the date that was asked for, and a slow or rate-limited answer is retried.
-  $ArchivedPage = Get-WinGetArchivedPage -Uri 'https://www.feishu.cn/' -Date $EvidenceDate
+  # A crawl that answered with the recorded redirect without the page states nothing, so the read
+  # continues with the nearest capture that stored a page: the publisher ships a release every few
+  # weeks and rewrites the page a few times a year, so a capture within four months still states the
+  # page of that era, while a run that cannot read one states no page at all.
+  $ArchivedPage = Get-WinGetArchivedPage -Uri 'https://www.feishu.cn/' -Date $EvidenceDate -FallbackDays 120
   $HomePage = $ArchivedPage.Content
   $this.Log("The home page of $($EvidenceDate.ToString('yyyy-MM-dd')) is read from the capture $($ArchivedPage.Capture)", 'Info')
+  # The capture that answered can be the nearest one that stored a page rather than the one the date
+  # resolved to, so the distance is reported: a reviewer reads how far the page is from the release
+  # below the evidence it is asked to believe.
+  $CaptureDate = if ($ArchivedPage.Capture.Length -ge 8) { [datetime]::ParseExact($ArchivedPage.Capture.Substring(0, 8), 'yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture) } else { [datetime]::MinValue }
+  if ($CaptureDate -ne [datetime]::MinValue -and [math]::Abs(($CaptureDate - $EvidenceDate.Date).TotalDays) -ge 7) {
+    $this.Log("The capture nearest that date states no page, so the page is read from the capture of $($CaptureDate.ToString('yyyy-MM-dd')) instead", 'Warning')
+  }
   # A crawl answers a visitor from outside the publisher's market with the international site, and the
   # capture of that answer states both: the redirect the publisher sent and, beside it, the page the
   # publisher served the visitor before redirecting. The reader keeps that page and names the address
