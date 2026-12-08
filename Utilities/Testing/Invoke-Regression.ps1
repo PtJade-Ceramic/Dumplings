@@ -24,7 +24,7 @@ try {
       $env:DUMPLINGS_TEST_FIXTURE_ROOT = $TemporaryFixtures
     }
   }
-  Import-Module Pester -MinimumVersion 6.2.0
+  Import-Module Pester -MinimumVersion 6.3.0
   $Configuration = New-PesterConfiguration
   $Configuration.Run.Path = $TestPath
   $Configuration.Run.PassThru = $true

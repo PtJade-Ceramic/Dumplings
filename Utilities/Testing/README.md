@@ -2,7 +2,7 @@
 
 `Invoke-Regression.ps1 -Component Core|PackageModule|InstallerParsers -Offline` runs synthetic/offline test groups and writes NUnit XML under `Outputs/Tests`. Parser suites select explicit `Unit` tags and exclude `RealFixture` cases. An empty temporary fixture root is used unless an explicit root is supplied. Fixture-guarded cases skip. The fixture helper rejects missing fixtures before attempting a download when `DUMPLINGS_TEST_OFFLINE=1`. Running without `-Offline` enables the component's full suite and its existing fixture policy. Neither mode enables live tests tagged `Live`.
 
-The separate GitHub Actions regression workflow uses isolated Windows jobs and pinned runtime and test-module caches. It has read-only repository permissions, no task invocation, no secrets, and no submission or message step. Test dependencies are pinned in `Modules.psd1`. Runtime dependencies remain in the root `PowerShellModules.psd1`.
+The separate GitHub Actions regression workflow uses isolated Windows jobs and pinned runtime and test-module caches. It has read-only repository permissions, no task invocation, no secrets, and no submission or message step. Test dependencies are pinned in `Modules.psd1`, and Pester 6.3.0 is the floor because 6.2.0 replaces the caller's `$p` and `$d` with its own script path and data while it runs, so a caller that keeps a path in `$p` loses it and writes into the module. Runtime dependencies remain in the root `PowerShellModules.psd1`.
 
 ## Benchmarking
 
