@@ -16,6 +16,13 @@
 # release is dated by its installer, and the archive answers that date with the capture nearest to
 # it. The publisher redesigned the page during the year the rewritten version shipped, so a capture
 # that dropped the headline supplies no tagline and the published statement stays in place.
+#
+# The footer that states the documentation links changed three times: the build of the 2023 releases
+# states thirteen pages; the build of mid-2023 renames the download entry and adds a partner-sites
+# link without touching them; a later build drops the product overview, which leaves twelve; and the
+# redesign of 2024 replaces the list with product, industry, and company menus that keep five. A
+# rewrite states the pages the footer of its own era names, so a version from after the redesign
+# states fewer document links than the version the metadata correction started from.
 
 function ConvertTo-FeishuReleaseTag {
   <#
