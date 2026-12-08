@@ -341,19 +341,38 @@ if ($TargetVersion) {
     '/partners'                  = @()
     '/security'                  = @()
   }
+  # The 2024 footer groups its links into product, solution, company, and legal columns, and it names
+  # every solution the publisher offers instead of the five it named before. A reader is sent to all
+  # of them, and to the legal pages no other field states: LicenseUrl carries the terms and PrivacyUrl
+  # the privacy policy, so only the security pages and the white paper are still left to document.
+  $RedesignedFooter = @($HomeLinks | Where-Object -FilterScript { $_.Path -like '/industry_solutions/*' }).Count -gt 0
+  $SolutionLinkPattern = $RedesignedFooter ? '^/(?:industry_)?solutions/' : $null
+  $ExtraDocumentationPages = $RedesignedFooter ? @('/feishu-security-and-compliance-whitepaper') : @()
+  $DocumentedPaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+  foreach ($DocumentationPage in $DocumentationPages.Keys) {
+    $null = $DocumentedPaths.Add($DocumentationPage)
+    foreach ($Alias in $DocumentationPages[$DocumentationPage]) { $null = $DocumentedPaths.Add($Alias) }
+  }
+  foreach ($Page in $ExtraDocumentationPages) { $null = $DocumentedPaths.Add($Page) }
+  # The footer states its own order, so the list follows the page rather than the order the paths are
+  # named here, and a page the footer names twice is documented once.
+  $DocumentedLinks = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
   $Documentations = @(
-    foreach ($DocumentationPage in $DocumentationPages.Keys) {
-      $Link = $HomeLinks | Where-Object -FilterScript { $_.Path -cin (@($DocumentationPage) + @($DocumentationPages[$DocumentationPage])) } | Select-Object -First 1
-      if (-not $Link) {
-        $this.Log("The archived home page names no label for ${DocumentationPage}", 'Verbose')
-        continue
-      }
+    foreach ($Link in $HomeLinks) {
+      $IsSolution = $SolutionLinkPattern -and $Link.Path -match $SolutionLinkPattern
+      if (-not $IsSolution -and -not $DocumentedPaths.Contains($Link.Path)) { continue }
+      if (-not $DocumentedLinks.Add($Link.Path)) { continue }
       [ordered]@{
         DocumentLabel = $Link.Label
         DocumentUrl   = $Link.Href -match '^https?://' ? $Link.Href : "https://www.feishu.cn$($Link.Href)"
       }
     }
   )
+  foreach ($DocumentationPage in $DocumentationPages.Keys) {
+    if ($DocumentedPaths.Contains($DocumentationPage) -and -not @($HomeLinks | Where-Object -FilterScript { $_.Path -cin (@($DocumentationPage) + @($DocumentationPages[$DocumentationPage])) }).Count) {
+      $this.Log("The archived home page names no label for ${DocumentationPage}", 'Verbose')
+    }
+  }
   if ($Documentations.Count -gt 0 -and $HomeLocale) {
     $this.CurrentState.Locale += [ordered]@{
       Locale = $HomeLocale
