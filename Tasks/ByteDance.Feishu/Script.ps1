@@ -271,9 +271,15 @@ if ($TargetVersion) {
   if (-not $HomeLocale) {
     $this.Log("The published set states no locale for the language the home page is written in (${HomeLanguage})", 'Warning')
   }
-  $HomeIsOwnSite = $HomeLanguage -match '^zh' -and $HomePage -notmatch 'larksuite\.com'
+  # The page states the site it belongs to through the addresses it links, so the site a page
+  # belongs to is compared instead of searched for: a page of the publisher's own site can carry a
+  # link to a related service on the international host, and the international page links to it
+  # everywhere.
+  $OwnSiteLinks = ([regex]::Matches($HomePage, 'https?://(?:[\w-]+\.)*feishu\.cn')).Count
+  $ForeignSiteLinks = ([regex]::Matches($HomePage, 'https?://(?:[\w-]+\.)*larksuite\.com')).Count
+  $HomeIsOwnSite = $OwnSiteLinks -gt 0 -and $OwnSiteLinks -gt $ForeignSiteLinks
   if (-not $HomeIsOwnSite) {
-    $this.Log("The capture $($ArchivedPage.Capture) states no page of the publisher's own site (${HomeLanguage}), so it states neither this package's menu nor its wording", 'Warning')
+    $this.Log("The capture $($ArchivedPage.Capture) states no page of the publisher's own site, so it states neither this package's menu nor its wording", 'Warning')
   }
 
   # ShortDescription and Description
