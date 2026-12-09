@@ -194,8 +194,26 @@ if ($TargetVersion) {
   )
 
   # Release notes
+  # The changelog article is one living document that the publisher edits after a release ships, so its
+  # text today is not necessarily the text of the release this rewrite documents: the en-US entry of
+  # 6.4.4 read "Add Lingo to Workspace" when the release shipped and reads "Wiki space" now, while the
+  # Chinese entry still states 工作台. The published documents hold what the release stated, so the
+  # rewrite keeps them and reads the article only where a document states no notes at all. The address
+  # is still authored, because the published one carries the locale the article redirects by language.
+  $PublishedNotes = @{}
+  $PublishedNoteUrls = @{}
+  foreach ($Document in @($PublishedModel.DefaultLocalization) + @($PublishedModel.Localizations)) {
+    if (-not $Document -or -not $Document['PackageLocale']) { continue }
+    $PublishedNotes[[string]$Document['PackageLocale']] = [string]$Document['ReleaseNotes']
+    $PublishedNoteUrls[[string]$Document['PackageLocale']] = [string]$Document['ReleaseNotesUrl']
+  }
   $ReleaseNotesUrl = $null
   foreach ($PublishedLocale in $PublishedLocales) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$PublishedNotes[$PublishedLocale])) {
+      $this.Log("The published ${PublishedLocale} documents state the notes of this release, so they are kept", 'Verbose')
+      if (-not $ReleaseNotesUrl) { $ReleaseNotesUrl = [string]$PublishedNoteUrls[$PublishedLocale] -replace '^(https://www\.feishu\.cn)/hc/[^/]+/articles/', '$1/hc/articles/' }
+      continue
+    }
     try {
       $Note = Get-FeishuReleaseNotes -Locale $PublishedLocale -Version $TargetVersion
     } catch {
