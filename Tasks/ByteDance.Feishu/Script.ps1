@@ -301,6 +301,9 @@ if ($TargetVersion) {
   $OwnSiteLinks = ([regex]::Matches($HomePage, 'https?://(?:[\w-]+\.)*feishu\.cn')).Count
   $ForeignSiteLinks = ([regex]::Matches($HomePage, 'https?://(?:[\w-]+\.)*larksuite\.com')).Count
   $HomeIsOwnSite = $OwnSiteLinks -gt 0 -and $OwnSiteLinks -gt $ForeignSiteLinks
+  # A capture that states neither site, or one the reader cannot classify, is reported with what the
+  # page does state, because the reason a later build is unreadable is the shape of its own document.
+  $this.Log("The capture $($ArchivedPage.Capture) states $($HomePage.Length) bytes, language '${HomeLanguage}', $OwnSiteLinks own-site and $ForeignSiteLinks foreign-site addresses, $(@([regex]::Matches($HomePage, '<a\b')).Count) anchors, and $(@([regex]::Matches($HomePage, 'window\._templateValue')).Count) embedded value blocks", 'Verbose')
   if (-not $HomeIsOwnSite) {
     $this.Log("The capture $($ArchivedPage.Capture) states no page of the publisher's own site, so it states neither this package's menu nor its wording", 'Warning')
   }
