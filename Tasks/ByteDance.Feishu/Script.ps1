@@ -211,6 +211,11 @@ if ($TargetVersion) {
   foreach ($PublishedLocale in $PublishedLocales) {
     if (-not [string]::IsNullOrWhiteSpace([string]$PublishedNotes[$PublishedLocale])) {
       $this.Log("The published ${PublishedLocale} documents state the notes of this release, so they are kept", 'Verbose')
+      $this.CurrentState.Locale += [ordered]@{
+        Locale = $PublishedLocale
+        Key    = 'ReleaseNotes'
+        Value  = [string]$PublishedNotes[$PublishedLocale]
+      }
       if (-not $ReleaseNotesUrl) { $ReleaseNotesUrl = [string]$PublishedNoteUrls[$PublishedLocale] -replace '^(https://www\.feishu\.cn)/hc/[^/]+/articles/', '$1/hc/articles/' }
       continue
     }
