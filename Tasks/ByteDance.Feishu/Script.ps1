@@ -20,9 +20,9 @@
 # The footer that states the documentation links changed three times: the build of the 2023 releases
 # states thirteen pages; the build of mid-2023 renames the download entry and adds a partner-sites
 # link without touching them; a later build drops the product overview, which leaves twelve; and the
-# redesign of 2024 replaces the list with product, industry, and company menus that keep five. A
-# rewrite states the pages the footer of its own era names, so a version from after the redesign
-# states fewer document links than the version the metadata correction started from.
+# redesign of 2024 replaces the list with product, industry, and company menus, where the pages to
+# document are every solution the footer offers and the legal pages no other field states. A rewrite
+# states the pages the footer of its own era names, so the counts differ between the eras.
 
 function ConvertTo-FeishuReleaseTag {
   <#
