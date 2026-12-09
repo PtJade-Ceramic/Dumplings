@@ -368,18 +368,30 @@ if ($TargetVersion) {
     '/security'                  = @()
   }
   # The 2024 footer groups its links into product, solution, company, and legal columns, and it names
-  # every solution the publisher offers instead of the five it named before. A reader is sent to all
-  # of them, and to the legal pages no other field states: LicenseUrl carries the terms and PrivacyUrl
-  # the privacy policy, so only the security pages and the white paper are still left to document.
+  # every solution the publisher offers instead of the five it named before, so a reader is sent to all
+  # of them. Of the legal column, the pages another field already states are left out, because the
+  # terms are LicenseUrl and the privacy policy is PrivacyUrl, while the rest carry information no
+  # field states: the security page, the security white paper, and the code of conduct the footer added
+  # when it dropped the white paper.
   $RedesignedFooter = @($HomeLinks | Where-Object -FilterScript { $_.Path -like '/industry_solutions/*' }).Count -gt 0
   $SolutionLinkPattern = $RedesignedFooter ? '^/(?:industry_)?solutions/' : $null
-  $ExtraDocumentationPages = $RedesignedFooter ? @('/feishu-security-and-compliance-whitepaper') : @()
+  $LegalPageStates = @{
+    '/terms'                                         = 'LicenseUrl'
+    '/privacy'                                        = 'PrivacyUrl'
+    '/security'                                       = $null
+    '/feishu-security-and-compliance-whitepaper'      = $null
+    '/privacy-code-of-conduct'                        = $null
+  }
   $DocumentedPaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
   foreach ($DocumentationPage in $DocumentationPages.Keys) {
     $null = $DocumentedPaths.Add($DocumentationPage)
     foreach ($Alias in $DocumentationPages[$DocumentationPage]) { $null = $DocumentedPaths.Add($Alias) }
   }
-  foreach ($Page in $ExtraDocumentationPages) { $null = $DocumentedPaths.Add($Page) }
+  if ($RedesignedFooter) {
+    foreach ($LegalPath in $LegalPageStates.Keys) {
+      if (-not $LegalPageStates[$LegalPath]) { $null = $DocumentedPaths.Add($LegalPath) }
+    }
+  }
   # The footer states its own order, so the list follows the page rather than the order the paths are
   # named here, and a page the footer names twice is documented once.
   $DocumentedLinks = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
