@@ -365,26 +365,34 @@ if ($TargetVersion) {
       } | Where-Object -FilterScript { $_ -like 'http*' } | Select-Object -Unique | Select-Object -First 12
     )
     $this.Log("The capture states no menu of its own, so the menu is read from the $($ScriptSources.Count) scripts it loads", 'Verbose')
-    foreach ($ScriptSource in $ScriptSources) {
-      try {
-        # A script states no page, so the fallback a page read uses to look past a capture that stored
-        # no page would search for one that cannot be there, while the date still resolves to the
-        # capture of the script that is nearest to it.
-        $ScriptPage = Get-WinGetArchivedPage -Uri $ScriptSource -Date $EvidenceDate
-      } catch {
-        $this.Log("Failed to read the script $ScriptSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
-        continue
+    # The archive refuses a read now and then, and the script that states the menu is one of several,
+    # so a page whose scripts state no menu is read once more before the page is reported as stating
+    # none: the second read answers for the scripts the first could not read.
+    foreach ($Pass in 1..2) {
+      foreach ($ScriptSource in $ScriptSources) {
+        try {
+          # A script states no page, so the fallback a page read uses to look past a capture that
+          # stored no page would search for one that cannot be there, while the date still resolves to
+          # the capture of the script that is nearest to it.
+          $ScriptPage = Get-WinGetArchivedPage -Uri $ScriptSource -Date $EvidenceDate
+        } catch {
+          $this.Log("Failed to read the script $ScriptSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
+          continue
+        }
+        $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
+        if ($ScriptMenu.Count -eq 0) {
+          continue
+        }
+        $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
+        $HomeMenu = $ScriptMenu
+        break
       }
-      $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
-      if ($ScriptMenu.Count -eq 0) {
-        continue
+      if ($HomeMenu.Count -gt 0) { break }
+      if ($Pass -lt 2) {
+        $this.Log('No script the page loads stated the menu, so the scripts are read once more', 'Warning')
+      } else {
+        $this.Log('The capture states no menu and no script it loads states one either', 'Warning')
       }
-      $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
-      $HomeMenu = $ScriptMenu
-      break
-    }
-    if ($HomeMenu.Count -eq 0) {
-      $this.Log('The capture states no menu and no script it loads states one either', 'Warning')
     }
   }
   # The menu names a page with the address of the section it lives in, and a builder states the
