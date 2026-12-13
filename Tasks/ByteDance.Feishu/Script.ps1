@@ -414,7 +414,10 @@ if ($TargetVersion) {
           if ($Pass -gt 1 -and $Tried.Contains($ChunkSource)) { continue }
           $null = $Tried.Add($ChunkSource)
           try {
-            $ChunkPage = Get-WinGetArchivedPage -Uri $ChunkSource -Date $EvidenceDate
+            # A chunk states no document, so a capture that stored part of it answers less than one
+            # that stored the file, and the file is content-addressed, so another capture of the same
+            # address states the same bytes and answers for a partial one.
+            $ChunkPage = Get-WinGetArchivedPage -Uri $ChunkSource -Date $EvidenceDate -FallbackDays 120 -MinimumContentLength 20000
           } catch {
             $this.Log("Failed to read the chunk $ChunkSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
             $Refused.Add($ChunkSource)
