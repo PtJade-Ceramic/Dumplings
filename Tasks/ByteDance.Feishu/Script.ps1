@@ -442,7 +442,9 @@ if ($TargetVersion) {
             }
             $ScriptMenu = @(Get-ScriptMenuLink -Content $PublishedScript)
             if ($ScriptMenu.Count -gt 0) {
-              $this.Log("The script $ScriptSource is read from the publisher's own address for the content the page names, which states $($ScriptMenu.Count) entries", 'Info')
+              $this.Log("The capture $($ArchivedPage.Capture) states no menu and stored no script that states one, so the menu is read from the script $ScriptSource at the publisher's own address for the content the page names, which states $($ScriptMenu.Count) entries", 'Info')
+              $HomeMenu = $ScriptMenu
+              break
             }
           }
         }
@@ -450,9 +452,7 @@ if ($TargetVersion) {
           if (-not $ScriptPage) { $Refused.Add($ScriptSource) }
           continue
         }
-        if ($HomeMenu.Count -eq 0 -and $ScriptPage.Capture) {
-          $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
-        }
+        $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
         $HomeMenu = $ScriptMenu
         break
       }
@@ -483,7 +483,9 @@ if ($TargetVersion) {
             if ($PublishedChunk) {
               $ChunkMenu = @(Get-ScriptMenuLink -Content $PublishedChunk)
               if ($ChunkMenu.Count -gt 0) {
-                $this.Log("The chunk $ChunkSource is read from the publisher's own address for the content the page names, which states $($ChunkMenu.Count) entries", 'Info')
+                $this.Log("The capture $($ArchivedPage.Capture) states no menu and stored no chunk that states one, so the menu is read from the chunk $ChunkSource at the publisher's own address for the content the page names, which states $($ChunkMenu.Count) entries", 'Info')
+                $HomeMenu = $ChunkMenu
+                break
               }
             }
           }
@@ -491,9 +493,7 @@ if ($TargetVersion) {
             if (-not $ChunkPage) { $Refused.Add($ChunkSource) }
             continue
           }
-          if ($ChunkPage -and $ChunkPage.Capture) {
-            $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the chunk $ChunkSource of the capture $($ChunkPage.Capture), which states $($ChunkMenu.Count) entries", 'Info')
-          }
+          $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the chunk $ChunkSource of the capture $($ChunkPage.Capture), which states $($ChunkMenu.Count) entries", 'Info')
           $HomeMenu = $ChunkMenu
           break
         }
