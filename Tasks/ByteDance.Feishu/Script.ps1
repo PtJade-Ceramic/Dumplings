@@ -375,11 +375,13 @@ if ($TargetVersion) {
     # themselves, and the search stops at the chunk that states the menu.
     $ChunkSources = [Collections.Generic.List[string]]::new()
     $ChunkSeen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    # The archive refuses a read now and then, and the script that states the menu is one of several,
-    # so a page whose scripts state no menu is read once more before the page is reported as stating
-    # none: the second read answers for the scripts the first could not read.
+    # The archive refuses a read now and then, so the addresses it refused are kept and read again
+    # before the page is reported as stating no menu, while an address that answered is not read twice.
+    $Refused = [Collections.Generic.List[string]]::new()
+    $Tried = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($Pass in 1..2) {
       foreach ($ScriptSource in $ScriptSources) {
+        if ($Pass -gt 1 -and $ScriptSource -cnotin $Refused) { continue }
         try {
           # A script states no page, so the fallback a page read uses to look past a capture that
           # stored no page would search for one that cannot be there, while the date still resolves to
@@ -387,15 +389,14 @@ if ($TargetVersion) {
           $ScriptPage = Get-WinGetArchivedPage -Uri $ScriptSource -Date $EvidenceDate
         } catch {
           $this.Log("Failed to read the script $ScriptSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
+          $Refused.Add($ScriptSource)
           continue
         }
-        # The chunks are collected on the first pass only, because a chunk read is as expensive as a
-        # script read and the names do not change between passes.
-        if ($Pass -eq 1) {
-          foreach ($ChunkImport in (Get-ScriptImportPath -Content $ScriptPage.Content)) {
-            $ChunkUri = [uri]::new([uri]$ScriptSource, $ChunkImport).AbsoluteUri
-            if ($ChunkSeen.Add($ChunkUri)) { $ChunkSources.Add($ChunkUri) }
-          }
+        # A script that answered states the chunks it loads, and a script the archive refused the first
+        # time is collected when it answers, so the names are read whenever a script is read.
+        foreach ($ChunkImport in (Get-ScriptImportPath -Content $ScriptPage.Content)) {
+          $ChunkUri = [uri]::new([uri]$ScriptSource, $ChunkImport).AbsoluteUri
+          if ($ChunkSeen.Add($ChunkUri)) { $ChunkSources.Add($ChunkUri) }
         }
         $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
         if ($ScriptMenu.Count -eq 0) {
@@ -405,13 +406,18 @@ if ($TargetVersion) {
         $HomeMenu = $ScriptMenu
         break
       }
-      if ($HomeMenu.Count -eq 0 -and $Pass -eq 1) {
-        $this.Log("The scripts the page loads state no menu, so it is read from the $($ChunkSources.Count) chunks they name", 'Verbose')
+      if ($HomeMenu.Count -eq 0) {
+        if ($Pass -eq 1) {
+          $this.Log("The scripts the page loads state no menu, so it is read from the $($ChunkSources.Count) chunks they name", 'Verbose')
+        }
         foreach ($ChunkSource in ($ChunkSources | Select-Object -First 8)) {
+          if ($Pass -gt 1 -and $Tried.Contains($ChunkSource)) { continue }
+          $null = $Tried.Add($ChunkSource)
           try {
             $ChunkPage = Get-WinGetArchivedPage -Uri $ChunkSource -Date $EvidenceDate
           } catch {
             $this.Log("Failed to read the chunk $ChunkSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
+            $Refused.Add($ChunkSource)
             continue
           }
           $ChunkMenu = @(Get-ScriptMenuLink -Content $ChunkPage.Content)
@@ -424,8 +430,11 @@ if ($TargetVersion) {
         }
       }
       if ($HomeMenu.Count -gt 0) { break }
-      if ($Pass -lt 2) {
-        $this.Log('The scripts and chunks the page loads stated no menu, so they are read once more', 'Warning')
+      if ($Pass -lt 2 -and $Refused.Count -gt 0) {
+        $this.Log("The archive refused $($Refused.Count) of the addresses the page names, so they are read once more", 'Warning')
+      } elseif ($Pass -lt 2) {
+        $this.Log('The scripts and chunks the page names state no menu, and the archive refused none of them, so the page states none', 'Warning')
+        break
       } else {
         $this.Log('The capture states no menu and no script or chunk it loads states one either', 'Warning')
       }
