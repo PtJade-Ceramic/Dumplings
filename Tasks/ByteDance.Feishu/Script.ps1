@@ -340,15 +340,63 @@ if ($TargetVersion) {
   # footer menu is read: it is the publisher's own list of the pages a reader can visit. A page the
   # menu does not name is left out of the list, and the address is the one the page states, because
   # the publisher moves the section a page lives in between releases.
-  $HomeLinks = @(
+  $HomeMenu = @(
     if ($HomeIsOwnSite) {
-      Get-HtmlMenuLink -Content $HomePage -Anchor 'copyrights' | ForEach-Object -Process {
-        $Href = ($_.Path -split '\?')[0]
-        [pscustomobject]@{
-          Label = $_.Label
-          Href  = $Href
-          Path  = $Href.TrimEnd('/')
+      Get-HtmlMenuLink -Content $HomePage -Anchor 'copyrights'
+    }
+  )
+  # A later build assembles the page from a script instead of stating the menu in its markup, so a
+  # page that states no menu is read through the scripts it loads: the menu is a literal of one of
+  # them and the archive keeps each of them beside the page. The scripts are content-addressed, so
+  # their names change with the page and are read from the page rather than written down here.
+  if ($HomeIsOwnSite -and $HomeMenu.Count -eq 0) {
+    # The page names its scripts in the order it loads them, and the page states a handful, so the
+    # search stops once a script states the menu and reads no more than a dozen that do not.
+    $ScriptSources = @(
+      [regex]::Matches($HomePage, '<script[^>]+src="(?<Source>[^"]+\.js[^"]*)"') | ForEach-Object -Process {
+        $Source = $_.Groups['Source'].Value
+        if ($Source.StartsWith('//')) {
+          "https:$Source"
+        } elseif ($Source.StartsWith('/')) {
+          "https://www.feishu.cn$Source"
+        } else {
+          $Source
         }
+      } | Where-Object -FilterScript { $_ -like 'http*' } | Select-Object -Unique | Select-Object -First 12
+    )
+    $this.Log("The capture states no menu of its own, so the menu is read from the $($ScriptSources.Count) scripts it loads", 'Verbose')
+    foreach ($ScriptSource in $ScriptSources) {
+      try {
+        # A script states no page, so the fallback a page read uses to look past a capture that stored
+        # no page would search for one that cannot be there, while the date still resolves to the
+        # capture of the script that is nearest to it.
+        $ScriptPage = Get-WinGetArchivedPage -Uri $ScriptSource -Date $EvidenceDate
+      } catch {
+        $this.Log("Failed to read the script $ScriptSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
+        continue
+      }
+      $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
+      if ($ScriptMenu.Count -eq 0) {
+        continue
+      }
+      $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
+      $HomeMenu = $ScriptMenu
+      break
+    }
+    if ($HomeMenu.Count -eq 0) {
+      $this.Log('The capture states no menu and no script it loads states one either', 'Warning')
+    }
+  }
+  # The menu names a page with the address of the section it lives in, and a builder states the
+  # address it was given, so the query a link carries is kept for the link and left out of the
+  # comparison a page is recognized by.
+  $HomeLinks = @(
+    $HomeMenu | ForEach-Object -Process {
+      $Href = ($_.Path -split '\?')[0]
+      [pscustomobject]@{
+        Label = $_.Label
+        Href  = $Href
+        Path  = $Href.TrimEnd('/')
       }
     }
   )
