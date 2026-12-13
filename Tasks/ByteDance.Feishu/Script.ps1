@@ -122,6 +122,33 @@ function Get-FeishuReleaseNotes {
   }
 }
 
+function Get-PublishedPageAsset {
+  <#
+  .SYNOPSIS
+    Read a page asset the publisher names by its content from the publisher's own address
+  .DESCRIPTION
+    A build names the script that assembles a page, and the chunks that script loads, by their
+    content, so the name states the file: the publisher's own address for that name answers with the
+    same bytes the build loaded, whether or not the archive stored a copy of it. The address is read
+    only for a file the page names, and never for the page itself, whose address states today's page.
+  .PARAMETER Uri
+    Address the page states for the asset
+  .OUTPUTS
+    The text the address answers with, or nothing when it cannot be read.
+  #>
+  [OutputType([string])]
+  param (
+    [Parameter(Position = 0, Mandatory)]
+    [uri]$Uri
+  )
+
+  try {
+    return (Invoke-WebRequest -Uri $Uri -TimeoutSec 240).Content
+  } catch {
+    return $null
+  }
+}
+
 $TargetVersion = $Global:DumplingsPreference['TargetVersion']
 
 if ($TargetVersion) {
@@ -389,20 +416,43 @@ if ($TargetVersion) {
           $ScriptPage = Get-WinGetArchivedPage -Uri $ScriptSource -Date $EvidenceDate
         } catch {
           $this.Log("Failed to read the script $ScriptSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
-          $Refused.Add($ScriptSource)
-          continue
+          $ScriptPage = $null
         }
-        # A script that answered states the chunks it loads, and a script the archive refused the first
-        # time is collected when it answers, so the names are read whenever a script is read.
-        foreach ($ChunkImport in (Get-ScriptImportPath -Content $ScriptPage.Content)) {
-          $ChunkUri = [uri]::new([uri]$ScriptSource, $ChunkImport).AbsoluteUri
-          if ($ChunkSeen.Add($ChunkUri)) { $ChunkSources.Add($ChunkUri) }
+        # The build names the script by its content, so the address the page states is the file
+        # itself: an archive that stored no copy of it is answered by the publisher's own address.
+        $ScriptMenu = @()
+        if ($ScriptPage) {
+          # A script that answered states the chunks it loads, and a script the archive refused the
+          # first time is collected when it answers, so the names are read whenever a script is read.
+          foreach ($ChunkImport in (Get-ScriptImportPath -Content $ScriptPage.Content)) {
+            $ChunkUri = [uri]::new([uri]$ScriptSource, $ChunkImport).AbsoluteUri
+            if ($ChunkSeen.Add($ChunkUri)) { $ChunkSources.Add($ChunkUri) }
+          }
+          $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
         }
-        $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
         if ($ScriptMenu.Count -eq 0) {
+          $PublishedScript = Get-PublishedPageAsset -Uri $ScriptSource
+          if ($PublishedScript) {
+            if (-not $ScriptPage) {
+              $ScriptPage = [pscustomobject]@{ Content = $PublishedScript; Capture = '' }
+              foreach ($ChunkImport in (Get-ScriptImportPath -Content $PublishedScript)) {
+                $ChunkUri = [uri]::new([uri]$ScriptSource, $ChunkImport).AbsoluteUri
+                if ($ChunkSeen.Add($ChunkUri)) { $ChunkSources.Add($ChunkUri) }
+              }
+            }
+            $ScriptMenu = @(Get-ScriptMenuLink -Content $PublishedScript)
+            if ($ScriptMenu.Count -gt 0) {
+              $this.Log("The script $ScriptSource is read from the publisher's own address for the content the page names, which states $($ScriptMenu.Count) entries", 'Info')
+            }
+          }
+        }
+        if ($ScriptMenu.Count -eq 0) {
+          if (-not $ScriptPage) { $Refused.Add($ScriptSource) }
           continue
         }
-        $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
+        if ($HomeMenu.Count -eq 0 -and $ScriptPage.Capture) {
+          $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the script $ScriptSource of the capture $($ScriptPage.Capture), which states $($ScriptMenu.Count) entries", 'Info')
+        }
         $HomeMenu = $ScriptMenu
         break
       }
@@ -420,14 +470,30 @@ if ($TargetVersion) {
             $ChunkPage = Get-WinGetArchivedPage -Uri $ChunkSource -Date $EvidenceDate -FallbackDays 120 -MinimumContentLength 20000
           } catch {
             $this.Log("Failed to read the chunk $ChunkSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
-            $Refused.Add($ChunkSource)
-            continue
+            $ChunkPage = $null
           }
-          $ChunkMenu = @(Get-ScriptMenuLink -Content $ChunkPage.Content)
+          $ChunkMenu = @()
+          if ($ChunkPage) {
+            $ChunkMenu = @(Get-ScriptMenuLink -Content $ChunkPage.Content)
+          }
           if ($ChunkMenu.Count -eq 0) {
+            # The build names the chunk by its content too, so the publisher's own address for it
+            # states the same bytes when the archive stored none of it.
+            $PublishedChunk = Get-PublishedPageAsset -Uri $ChunkSource
+            if ($PublishedChunk) {
+              $ChunkMenu = @(Get-ScriptMenuLink -Content $PublishedChunk)
+              if ($ChunkMenu.Count -gt 0) {
+                $this.Log("The chunk $ChunkSource is read from the publisher's own address for the content the page names, which states $($ChunkMenu.Count) entries", 'Info')
+              }
+            }
+          }
+          if ($ChunkMenu.Count -eq 0) {
+            if (-not $ChunkPage) { $Refused.Add($ChunkSource) }
             continue
           }
-          $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the chunk $ChunkSource of the capture $($ChunkPage.Capture), which states $($ChunkMenu.Count) entries", 'Info')
+          if ($ChunkPage -and $ChunkPage.Capture) {
+            $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the chunk $ChunkSource of the capture $($ChunkPage.Capture), which states $($ChunkMenu.Count) entries", 'Info')
+          }
           $HomeMenu = $ChunkMenu
           break
         }
