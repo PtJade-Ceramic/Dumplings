@@ -300,7 +300,12 @@ if ($TargetVersion) {
   # everywhere.
   $OwnSiteLinks = ([regex]::Matches($HomePage, 'https?://(?:[\w-]+\.)*feishu\.cn')).Count
   $ForeignSiteLinks = ([regex]::Matches($HomePage, 'https?://(?:[\w-]+\.)*larksuite\.com')).Count
-  $HomeIsOwnSite = $OwnSiteLinks -gt 0 -and $OwnSiteLinks -gt $ForeignSiteLinks
+  # A build that assembles the page from a bundle states a document of its own that links nothing at
+  # all, so the site is read from what the document says about itself as well: a page that links no
+  # other site and names this product in its title is the publisher's own page, while a page of the
+  # international site links that site everywhere.
+  $HomeTitle = [regex]::Match($HomePage, '<title[^>]*>(?<Title>[^<]*)</title>').Groups['Title'].Value.Trim()
+  $HomeIsOwnSite = ($OwnSiteLinks -gt 0 -and $OwnSiteLinks -gt $ForeignSiteLinks) -or ($ForeignSiteLinks -eq 0 -and $HomeTitle -match '飞书' -and $HomeLanguage -match '^zh')
   # A capture that states neither site, or one the reader cannot classify, is reported with what the
   # page does state, because the reason a later build is unreadable is the shape of its own document.
   $this.Log("The capture $($ArchivedPage.Capture) states $($HomePage.Length) bytes, language '${HomeLanguage}', $OwnSiteLinks own-site and $ForeignSiteLinks foreign-site addresses, $(@([regex]::Matches($HomePage, '<a\b')).Count) anchors, and $(@([regex]::Matches($HomePage, 'window\._templateValue')).Count) embedded value blocks", 'Verbose')
@@ -365,6 +370,11 @@ if ($TargetVersion) {
       } | Where-Object -FilterScript { $_ -like 'http*' } | Select-Object -Unique | Select-Object -First 12
     )
     $this.Log("The capture states no menu of its own, so the menu is read from the $($ScriptSources.Count) scripts it loads", 'Verbose')
+    # A bundle splits the page into chunks and names them, so the chunk that states the menu is named
+    # by the script that loads it: the chunks the scripts state are read as well, beside the scripts
+    # themselves, and the search stops at the chunk that states the menu.
+    $ChunkSources = [Collections.Generic.List[string]]::new()
+    $ChunkSeen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     # The archive refuses a read now and then, and the script that states the menu is one of several,
     # so a page whose scripts state no menu is read once more before the page is reported as stating
     # none: the second read answers for the scripts the first could not read.
@@ -379,6 +389,14 @@ if ($TargetVersion) {
           $this.Log("Failed to read the script $ScriptSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
           continue
         }
+        # The chunks are collected on the first pass only, because a chunk read is as expensive as a
+        # script read and the names do not change between passes.
+        if ($Pass -eq 1) {
+          foreach ($ChunkImport in (Get-ScriptImportPath -Content $ScriptPage.Content)) {
+            $ChunkUri = [uri]::new([uri]$ScriptSource, $ChunkImport).AbsoluteUri
+            if ($ChunkSeen.Add($ChunkUri)) { $ChunkSources.Add($ChunkUri) }
+          }
+        }
         $ScriptMenu = @(Get-ScriptMenuLink -Content $ScriptPage.Content)
         if ($ScriptMenu.Count -eq 0) {
           continue
@@ -387,11 +405,29 @@ if ($TargetVersion) {
         $HomeMenu = $ScriptMenu
         break
       }
+      if ($HomeMenu.Count -eq 0 -and $Pass -eq 1) {
+        $this.Log("The scripts the page loads state no menu, so it is read from the $($ChunkSources.Count) chunks they name", 'Verbose')
+        foreach ($ChunkSource in ($ChunkSources | Select-Object -First 8)) {
+          try {
+            $ChunkPage = Get-WinGetArchivedPage -Uri $ChunkSource -Date $EvidenceDate
+          } catch {
+            $this.Log("Failed to read the chunk $ChunkSource beside the page of $($EvidenceDate.ToString('yyyy-MM-dd')): $_", 'Warning')
+            continue
+          }
+          $ChunkMenu = @(Get-ScriptMenuLink -Content $ChunkPage.Content)
+          if ($ChunkMenu.Count -eq 0) {
+            continue
+          }
+          $this.Log("The capture $($ArchivedPage.Capture) states no menu, so the menu is read from the chunk $ChunkSource of the capture $($ChunkPage.Capture), which states $($ChunkMenu.Count) entries", 'Info')
+          $HomeMenu = $ChunkMenu
+          break
+        }
+      }
       if ($HomeMenu.Count -gt 0) { break }
       if ($Pass -lt 2) {
-        $this.Log('No script the page loads stated the menu, so the scripts are read once more', 'Warning')
+        $this.Log('The scripts and chunks the page loads stated no menu, so they are read once more', 'Warning')
       } else {
-        $this.Log('The capture states no menu and no script it loads states one either', 'Warning')
+        $this.Log('The capture states no menu and no script or chunk it loads states one either', 'Warning')
       }
     }
   }
