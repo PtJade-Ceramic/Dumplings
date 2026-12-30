@@ -1,3 +1,6 @@
 Type: PackageTask
 WinGetIdentifier: ByteDance.Doubao
+# A backfill run adds an architecture to a version whose published set lacks it, so every installer
+# entry is built from the entries the run states instead of only updating the published ones.
+WinGetReplaceMode: true
 Skip: false
