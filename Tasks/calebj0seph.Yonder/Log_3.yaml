@@ -1,0 +1,30 @@
+StateFormat: 2
+State:
+  Version: 0.1.2
+  Installer:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    InstallerUrl: https://github.com/calebj0seph/yonder/releases/download/v0.1.2/yonder-windows-x86_64.zip
+    NestedInstallerFiles:
+    - RelativeFilePath: yonder-windows-x86_64\yonder.exe
+  - Architecture: arm64
+    InstallerType: zip
+    NestedInstallerType: portable
+    InstallerUrl: https://github.com/calebj0seph/yonder/releases/download/v0.1.2/yonder-windows-aarch64.zip
+    NestedInstallerFiles:
+    - RelativeFilePath: yonder-windows-aarch64\yonder.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      Added
+      - Symlinks to another sync now work on the server, such as node_modules in a git worktree that links to the main checkout. Both syncs have to be on the same server.
+      Fixed
+      - Windows: the install script can now update Yonder while it's running.
+      Upgrading
+      Install the new version, then run yonder daemon restart. Backwards compatible with 0.1.0 and 0.1.1.
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/calebj0seph/yonder/releases/tag/v0.1.2
+  ReleaseTime: 2027-01-02T19:38:15.0000000Z

@@ -1,14 +1,14 @@
-LastScannedSnapshotId: 282
+LastScannedSnapshotId: 283
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     A2CC0C50E8A16F47935238F895A5E854ABA0729F9DB1F7E4033847096337E49D:
       Baseline:
-        ObservedAt: 2027-01-02T18:25:56.2956084+00:00
+        ObservedAt: 2027-01-02T20:22:37.3614080+00:00
         Presence: Unsigned
     3D1E851FD5140A44363D315A160089D00A4C204827F53CE56518C32222345023:
       Baseline:
-        ObservedAt: 2027-01-02T18:26:01.6224860+00:00
+        ObservedAt: 2027-01-02T20:22:40.3348331+00:00
         Presence: Unsigned
 Publications:
   2048a0531aae861677000b39091db34531ce03f264d717239a722b1cf935a55c:
@@ -103,33 +103,6 @@ Publications:
     Branch: dumplings/yetone.Magpie.CLI-0.1.8282-b7c02300c73aef02
     BaseCommit: c8eceed04f77fd66da127f853b0d0994894c37e5
     Commit: aea47c6fd040d5f89b5d2298003ccf07eeb06848
-  43733caacc161ee24a8a46795acd75400c1046b8ec279645ba033ff4ef86609f:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: yetone.Magpie.CLI
-    PackageVersion: 0.1.8295
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: b4c6e6979f2e64429fb3633ad96a6eb59e4bf8a6c8963b9bcbe15728cde3e86a
-    Status: Submitted
-    SourceVersion: 0.1.8295
-    SnapshotId: 280
-    PlanHash: 68523a3d853d3c68de76261aa38a43f7ce4d1736a53740dd04028f8c18cd0458
-    ActionShape: AddAndRemove
-    Branch: dumplings/yetone.Magpie.CLI-0.1.8295-68523a3d853d3c68
-    BaseCommit: 691f0310bb2066378d3bdfd6d8ce36c5797e8a17
-    Commit: 317d269e14d620dc558372b834d2b8260f21a2d6
-    PullRequestNumber: 526203
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526203
-    TaskPackageIdentifier: yetone.Magpie.CLI
-    IsSecondarySubmission: false
   b5c1a9a0e4060495c29f2d6b2363fc98da884c8c103cf35bf12d067b71cc277b:
     TargetId: winget-publication
     Mode: PullRequest
@@ -182,6 +155,33 @@ Publications:
     Commit: e87a6cfb4aa4db5fc8b076e95fdd54f36c982dbf
     PullRequestNumber: 526360
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526360
+    TaskPackageIdentifier: yetone.Magpie.CLI
+    IsSecondarySubmission: false
+  1c28eb742b46b56b48db9f52c8a1dde0f085010623f0041020de8531f0b6a498:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: yetone.Magpie.CLI
+    PackageVersion: 0.1.8309
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: 1a10d62f8fdc9c4f39a5d6af8ed8816c3fc14d7eb8bacbe69daf16223e8e3213
+    Status: Submitted
+    SourceVersion: 0.1.8309
+    SnapshotId: 283
+    PlanHash: 4b32153bd167479947e7cde2579a9cb957d2c10034ee5ed03729c5ae701710e0
+    ActionShape: AddAndRemove
+    Branch: dumplings/yetone.Magpie.CLI-0.1.8309-4b32153bd1674799
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: f4934f10373eba8a6f9d5ff6dfdf11098c17a1ce
+    PullRequestNumber: 526479
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526479
     TaskPackageIdentifier: yetone.Magpie.CLI
     IsSecondarySubmission: false
 PendingPublicationPlans:

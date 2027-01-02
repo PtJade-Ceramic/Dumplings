@@ -1,39 +1,12 @@
-LastScannedSnapshotId: 40
+LastScannedSnapshotId: 41
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     C22D601189AD6D4446D4C901A110F5494EDD1375E5A4A167C24EEDCD1E6EC284:
       Baseline:
-        ObservedAt: 2027-01-01T10:23:38.9209938+00:00
+        ObservedAt: 2027-01-02T20:21:01.1254450+00:00
         Presence: Unsigned
 Publications:
-  47029fd7460a3f15553179c4bfe32bb44eb4ed595a649dfe3d1fea96ea8e4b77:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: dspv.CaprockDesktop
-    PackageVersion: 0.254.0
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: c1ffe9d011a905ef43db90d264b0b4ccd8975ec1b08adcd26a147c3028f59ecf
-    Status: Submitted
-    SourceVersion: 0.254.0
-    SnapshotId: 38
-    PlanHash: 62e10cee9af7032990dbb2c4186c874d4721eb6650bf85960b4dcd09a03fb37f
-    ActionShape: Add
-    Branch: dumplings/dspv.CaprockDesktop-0.254.0-62e10cee9af70329
-    BaseCommit: 97fc3c127706dbf2a787a9f99c4905b66fa65922
-    Commit: 5fc31e8eea154ce5dfafd8a03a786290f3518b68
-    PullRequestNumber: 521758
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/521758
-    TaskPackageIdentifier: dspv.CaprockDesktop
-    IsSecondarySubmission: false
   8afc9a75dd27a04d9e5280574abe1c1e19334bac7844259298b4df25687d27b1:
     TargetId: winget-publication
     Mode: PullRequest
@@ -86,5 +59,32 @@ Publications:
     Commit: 91fd31aa9f629ed5d022ef1c29bf4d3c77be32ca
     PullRequestNumber: 524413
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/524413
+    TaskPackageIdentifier: dspv.CaprockDesktop
+    IsSecondarySubmission: false
+  becf943bbadd6fef00e2d902727f4a986621b3a924c34cf7ab365e0b91cf4d20:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: dspv.CaprockDesktop
+    PackageVersion: 0.256.0
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: b4c7b6ab145f9304a6757a56aa72c3dc490e1b227260b94bfa4b0a26cea59f94
+    Status: Submitted
+    SourceVersion: 0.256.0
+    SnapshotId: 41
+    PlanHash: a417dcc98431f957d04c4634a788451ac3c571ecc0d4ee6a9daa1bcef77aa5e2
+    ActionShape: Add
+    Branch: dumplings/dspv.CaprockDesktop-0.256.0-a417dcc98431f957
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: 04d97c90c77123a8110a61c959c87a10325337c2
+    PullRequestNumber: 526474
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526474
     TaskPackageIdentifier: dspv.CaprockDesktop
     IsSecondarySubmission: false

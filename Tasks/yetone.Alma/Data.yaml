@@ -1,43 +1,16 @@
-LastScannedSnapshotId: 246
+LastScannedSnapshotId: 247
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     C22D601189AD6D4446D4C901A110F5494EDD1375E5A4A167C24EEDCD1E6EC284:
       Baseline:
-        ObservedAt: 2027-01-02T18:25:34.2527207+00:00
+        ObservedAt: 2027-01-02T20:22:19.7860558+00:00
         Presence: Unsigned
     A687A9AC483B7130D5D4615CD2CA5EFE51A380F21C20EBC95F436D025A4B95B9:
       Baseline:
-        ObservedAt: 2027-01-02T18:25:34.2527207+00:00
+        ObservedAt: 2027-01-02T20:22:19.7860558+00:00
         Presence: Unsigned
 Publications:
-  ff1c7db6fe2e19afd0bfc01e7ab7947b2d39c64ec45a29d632bb107ece5cd1e1:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: yetone.Alma
-    PackageVersion: 0.4.3293
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: 646310a8a27c684d06e60ebf75b5033f53f0aed3974acdb499f888465af849da
-    Status: Submitted
-    SourceVersion: 0.4.3293
-    SnapshotId: 244
-    PlanHash: af14d2116ff9cbf199881b93988c1559be870f5de7a0176fdadd327127e90b19
-    ActionShape: Add
-    Branch: dumplings/yetone.Alma-0.4.3293-af14d2116ff9cbf1
-    BaseCommit: 691f0310bb2066378d3bdfd6d8ce36c5797e8a17
-    Commit: f481462665630a7ad6c7ff3c43f8910f79ef6ba9
-    PullRequestNumber: 526204
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526204
-    TaskPackageIdentifier: yetone.Alma
-    IsSecondarySubmission: false
   e530c4c1b18c008cd9aa31daf96457033530f689c54753533767640ead98e877:
     TargetId: winget-publication
     Mode: PullRequest
@@ -90,5 +63,32 @@ Publications:
     Commit: 95a19f76a2f5b29948e908d38aae8ea27bbe997c
     PullRequestNumber: 526361
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526361
+    TaskPackageIdentifier: yetone.Alma
+    IsSecondarySubmission: false
+  e1088969fe1d4026d079f835f02b78f4a69dd03949b900827f48045909e18420:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: yetone.Alma
+    PackageVersion: 0.4.3299
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: b2f04f2d6ba576386d0038c0dcaebe3679d397d4da95151a708d4e3957b1c436
+    Status: Submitted
+    SourceVersion: 0.4.3299
+    SnapshotId: 247
+    PlanHash: 4fc6fe1ce41e6cb66edd0ac5353e4f3fb86fbfa91212ccccb16f3ddb99bacb20
+    ActionShape: Add
+    Branch: dumplings/yetone.Alma-0.4.3299-4fc6fe1ce41e6cb6
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: b996e8ab9d24c90266e2c6c82c25fdff20f1856b
+    PullRequestNumber: 526480
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526480
     TaskPackageIdentifier: yetone.Alma
     IsSecondarySubmission: false

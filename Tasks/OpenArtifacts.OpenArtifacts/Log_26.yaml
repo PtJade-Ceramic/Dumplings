@@ -1,0 +1,27 @@
+StateFormat: 2
+State:
+  Version: 0.43.7
+  Installer:
+  - Architecture: x64
+    InstallerType: exe
+    InstallerUrl: https://github.com/openartifactsai/open-artifacts/releases/download/desktop-v0.43.7/Open-Artifacts-0.43.7-win32-x64-setup.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      Open Artifacts has its own page in Orca's left sidebar.
+      Added
+      - In Orca 1.4.330 or later, the Orca plugin adds Open Artifacts to the left sidebar: your whole library as a full
+        page, with its folders, templates and settings, in Orca's colors and language. An artifact opens in Orca's browser,
+        in the workspace it belongs to.
+      Changed
+      - The Orca plugin needs Orca 1.4.330. With an older Orca, open-artifacts agents install orca and Desktop tell you to
+        update Orca, and the plugin you have stays as it is. The update asks for your approval once more, because the plugin
+        can now bring a workspace to the front.
+      Integrators
+      - @openartifactsai/library-page: a host whose page cannot load a picture by its address can read it itself with the
+        optional PageApi.picture(address), and SettingsApi.imageUrl may answer a promise.
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/openartifactsai/open-artifacts/releases/tag/desktop-v0.43.7
+  ReleaseTime: 2027-01-02T19:47:21.0000000Z

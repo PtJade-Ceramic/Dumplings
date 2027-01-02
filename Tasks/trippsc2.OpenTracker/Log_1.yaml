@@ -1,0 +1,17 @@
+StateFormat: 2
+State:
+  Version: 1.8.5
+  Installer:
+  - Architecture: x64
+    InstallerType: msi
+    InstallerUrl: https://github.com/trippsc2/OpenTracker/releases/download/1.8.5/OpenTracker.1.8.5.win-x86.msi
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      - Addressed issues with tablet and pedestal items.
+      - Fixed a bug that caused the bosses not display when Boss Shuffle was enabled.
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/trippsc2/OpenTracker/releases/tag/1.8.5
+  ReleaseTime: 2022-04-23T19:34:28.0000000Z

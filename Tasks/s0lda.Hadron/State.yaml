@@ -1,7 +1,7 @@
 StateFormat: 2
-SnapshotId: 25
+SnapshotId: 26
 Comparison:
-  Version: 0.34.32
+  Version: 0.34.33
   InstallerUrls:
-  - https://github.com/s0lda/hadron/releases/download/v0.34.32/hadron-v0.34.32-x86_64-pc-windows-msvc.zip
+  - https://github.com/s0lda/hadron/releases/download/v0.34.33/hadron-v0.34.33-x86_64-pc-windows-msvc.zip
   InstallerTracking: 

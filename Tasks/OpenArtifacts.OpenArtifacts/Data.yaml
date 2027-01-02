@@ -1,17 +1,17 @@
-LastScannedSnapshotId: 25
+LastScannedSnapshotId: 26
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     8FF078509DFBD3D1F87418FD92E8F30080A816A9E85D4392C047A91CB6530C72:
       Baseline:
-        ObservedAt: 2027-01-02T11:16:18.4385090+00:00
+        ObservedAt: 2027-01-02T20:14:22.3040984+00:00
         Presence: Unsigned
 Publications:
-  472a87127770b5ad0d9ad1a73a06daab1da9f14ebe6f9460fb3f0dbb8fa5e7cb:
+  7f3f4616bc336df50fc7b089d1d0300cb8630f2b74b148051d9608ecab2b906f:
     TargetId: winget-publication
     Mode: PullRequest
     PackageIdentifier: OpenArtifacts.OpenArtifacts
-    PackageVersion: 0.43.6
+    PackageVersion: 0.43.7
     Writer:
       Kind: GitHub
       RepositoryId: 395891736
@@ -21,16 +21,16 @@ Publications:
       RepositoryId: 197275551
       ManifestPath: manifests
     BaseRef: master
-    ContentHash: 8b7fa2122ed2ad375b6597df75395cc993fd46eb903208744803cf4dc0f6f1cc
+    ContentHash: 55614908435d92062a6e8701fd3f4f1ce6c9f9095a3b9ee66d70493566744a0a
     Status: UpdatedPullRequest
-    SourceVersion: 0.43.6
-    SnapshotId: 25
-    PlanHash: ce8b70e663cf6151c0d8ff8310d604f9a4c69996c1acb15a2f635fdcac8e1924
+    SourceVersion: 0.43.7
+    SnapshotId: 26
+    PlanHash: 0fcac656b2477bae6334260f1d5dda4d5b6d5f63448ca8ada55e4aea61196186
     ActionShape: Add
     Branch: openartifactsai.OpenArtifacts-0.33.1
-    BaseCommit: b291acdd6a3149b3d36d6d89bd62704df4c2ab25
+    BaseCommit: 6f693dcf02b4e339d6ebb92c0513538f3a94f0bd
     PullRequestNumber: 512979
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/512979
-    Commit: 6f693dcf02b4e339d6ebb92c0513538f3a94f0bd
+    Commit: bf4ae39b1d08ec26cb41288e212b27ba7b8fd485
     TaskPackageIdentifier: OpenArtifacts.OpenArtifacts
     IsSecondarySubmission: false

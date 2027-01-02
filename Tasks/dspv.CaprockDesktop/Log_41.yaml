@@ -1,0 +1,28 @@
+StateFormat: 2
+State:
+  Version: 0.256.0
+  Installer:
+  - Architecture: x64
+    InstallerType: nullsoft
+    InstallerUrl: https://github.com/dspv/caprock/releases/download/v0.256.0/Caprock_0.256.0_x64-setup.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      Added
+      - ui: after the team-size answer "2 to 5", the thanks asks whether the developer may write to you about your team: one email
+        field, required, sent with the answer only on Send; No thanks and × send nothing and it is not asked again.
+      - docs: context7.json tells Context7, where coding agents look up a
+        project's documentation, to read the README and docs/ only, so an agent
+        asking about Caprock no longer gets internal notes and old changelog entries.
+      Fixed
+      - agents: a Codex session started on Accept edits asks you again. From
+        Codex 0.180.0 a second model could answer its approval requests instead;
+        Caprock now tells Codex that the person answers.
+      - subscriptions: your own ~/.claude/CLAUDE.md and ~/.claude/rules apply again in Claude Code
+        sessions on an added subscription. Claude Code 2.1.347 stopped loading them there; Caprock now links
+        them into each subscription's folder, unless that folder has its own.
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/dspv/caprock/releases/tag/v0.256.0
+  ReleaseTime: 2027-01-02T19:17:21.0000000Z

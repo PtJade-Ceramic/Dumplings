@@ -1,39 +1,12 @@
-LastScannedSnapshotId: 29
+LastScannedSnapshotId: 30
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     A687A9AC483B7130D5D4615CD2CA5EFE51A380F21C20EBC95F436D025A4B95B9:
       Baseline:
-        ObservedAt: 2027-01-02T02:06:23.4421347+00:00
+        ObservedAt: 2027-01-02T20:06:18.3925205+00:00
         Presence: Unsigned
 Publications:
-  38b775568eba4d5ceaf2581f93597ae52680b3197957d815b92fcda2cc42df3e:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: Bitpainter75.FerrumPix
-    PackageVersion: 1.0.8-3
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: e9ab7b3e261c1ccf8aa328654cc9bd7b7b79d883a0b92fdf336204e6e766e1ce
-    Status: Submitted
-    SourceVersion: 1.0.8-3
-    SnapshotId: 27
-    PlanHash: 4cba4ad9a29be105b57169255886b7253cbdf671f16d6cbdf603299d11b6cfea
-    ActionShape: Add
-    Branch: dumplings/Bitpainter75.FerrumPix-1.0.8-3-4cba4ad9a29be105
-    BaseCommit: a94dbb22b64cc703c7c36881c2a948b0dfdd19ee
-    Commit: 3aab5d45d158e00c653c8a4f93e11d6fce72e9ba
-    PullRequestNumber: 523660
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/523660
-    TaskPackageIdentifier: Bitpainter75.FerrumPix
-    IsSecondarySubmission: false
   9d1033536e702c7052c2e2887d4a8220490093786eb98c07c250798e48ed58e9:
     TargetId: winget-publication
     Mode: PullRequest
@@ -86,5 +59,32 @@ Publications:
     Commit: cb17a9f8559cd38dc8daafddcd3e0711fd2211d8
     PullRequestNumber: 525390
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/525390
+    TaskPackageIdentifier: Bitpainter75.FerrumPix
+    IsSecondarySubmission: false
+  96dd6452e04846b309371d5f9d39a1a5e848ee457ea23265612ce0056aa7eb09:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: Bitpainter75.FerrumPix
+    PackageVersion: 1.0.10-1
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: ac06a14095b64e79c99088aec0640bbedd883cd5297c40b1888ce4f13226c860
+    Status: Submitted
+    SourceVersion: 1.0.10-1
+    SnapshotId: 30
+    PlanHash: 1f686050cd5bdbb88cf271bf30fa15ae263ee065f53d16af5df567356c04ade0
+    ActionShape: Add
+    Branch: dumplings/Bitpainter75.FerrumPix-1.0.10-1-1f686050cd5bdbb8
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: fd4bd496f516011048ff3003b611a268811b97f1
+    PullRequestNumber: 526451
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526451
     TaskPackageIdentifier: Bitpainter75.FerrumPix
     IsSecondarySubmission: false

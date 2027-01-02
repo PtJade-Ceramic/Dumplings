@@ -1,51 +1,24 @@
-LastScannedSnapshotId: 12
+LastScannedSnapshotId: 13
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     C22D601189AD6D4446D4C901A110F5494EDD1375E5A4A167C24EEDCD1E6EC284:
       Baseline:
-        ObservedAt: 2027-01-01T07:23:32.0188316+00:00
+        ObservedAt: 2027-01-02T20:21:40.2860865+00:00
         Presence: Unsigned
     4DAE7A32D02995296B478E88FFC3530EB30CC9AB06EE1D8CBE55513121FCDBD3:
       Baseline:
-        ObservedAt: 2027-01-01T07:23:35.3361856+00:00
+        ObservedAt: 2027-01-02T20:21:42.2955577+00:00
         Presence: Unsigned
     8F3BAEBD4DAEA2030853E64A8539AA6596D81F0DE128F21D268FE7F0E82F8D0C:
       Baseline:
-        ObservedAt: 2027-01-01T07:23:38.1621094+00:00
+        ObservedAt: 2027-01-02T20:21:44.3447136+00:00
         Presence: Unsigned
     533577D75AFB1F99DADAC34F408E64C4E5351F43F0B96C09F6D3213EA993654E:
       Baseline:
-        ObservedAt: 2027-01-01T07:23:40.9815031+00:00
+        ObservedAt: 2027-01-02T20:21:46.4531439+00:00
         Presence: Unsigned
 Publications:
-  1d2eb9f25fc93461a1acec850948dfd153fe604c57fc442289d7d6412d982bd9:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: nyakang.NyaTerm
-    PackageVersion: 2.2.0
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: 7152a48e1b696f08bb882fc81d18a89fc945a5f4fbcfeb14cb16f087a2f618fe
-    Status: Submitted
-    SourceVersion: 2.2.0
-    SnapshotId: 10
-    PlanHash: 4ac55f724739087e2e710c11e2d34513afc00e09b9e485eb592973a29e3c71d5
-    ActionShape: Add
-    Branch: dumplings/nyakang.NyaTerm-2.2.0-4ac55f724739087e
-    BaseCommit: 7772341ec1e9571212b937f5001b08c905f70e37
-    Commit: 15fc1cb0433a25e5f12170c9632fec54a51b43da
-    PullRequestNumber: 519184
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/519184
-    TaskPackageIdentifier: nyakang.NyaTerm
-    IsSecondarySubmission: false
   3a293850256eb13f06461c7ae22d0c23ad23f316f36b49efbd819668ada8d342:
     TargetId: winget-publication
     Mode: PullRequest
@@ -98,5 +71,32 @@ Publications:
     Commit: 0a790cca17405f36ee82affcf37161bc64f9c76f
     PullRequestNumber: 524203
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/524203
+    TaskPackageIdentifier: nyakang.NyaTerm
+    IsSecondarySubmission: false
+  75f265d95e3c8c652d6a7b1b8f3e360dd583898120f9e861a0afee4955104bbc:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: nyakang.NyaTerm
+    PackageVersion: 2.2.3
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: 8bd4ce29abedd5db219d4ecf11d10c57d4ef71a52e209f21689e9c2b0ff9bee9
+    Status: Submitted
+    SourceVersion: 2.2.3
+    SnapshotId: 13
+    PlanHash: 46d21b3ef6abbcf702a74b9062ee242b6538f7e15a84ebff3ce171bd059c0bb3
+    ActionShape: Add
+    Branch: dumplings/nyakang.NyaTerm-2.2.3-46d21b3ef6abbcf7
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: b755159a7a3756ae3bc30d610ceb197ae26ca172
+    PullRequestNumber: 526477
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526477
     TaskPackageIdentifier: nyakang.NyaTerm
     IsSecondarySubmission: false

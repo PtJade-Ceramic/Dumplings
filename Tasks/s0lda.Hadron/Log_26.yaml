@@ -1,0 +1,34 @@
+StateFormat: 2
+State:
+  Version: 0.34.33
+  Installer:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+    - RelativeFilePath: hadron-v0.34.33-x86_64-pc-windows-msvc\hadron.exe
+    - RelativeFilePath: hadron-v0.34.33-x86_64-pc-windows-msvc\hadron-forge-mcp.exe
+    - RelativeFilePath: hadron-v0.34.33-x86_64-pc-windows-msvc\hadron-gluon.exe
+    InstallerUrl: https://github.com/s0lda/hadron/releases/download/v0.34.33/hadron-v0.34.33-x86_64-pc-windows-msvc.zip
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      Added
+      - Modernized Git > Graph Vector Rails, Topology Trimming, Knockouts & Commit Rows (hadron-chamber):
+        - Replaced mixed paint_quad vertical lanes and mitered curves with colour-batched PathBuilder vector strokes using LineCap::Round, LineJoin::Round, smooth cubic_bezier_to connectors, and horizontal '_'/'-' rail bridge parsing (vcs/graph.rs, app/render/git/graph.rs).
+        - Precomputed per-row has_line_above / has_line_below tail flags and separated rail/horizontal segments off the render hot path in layout_graph_rows so branch tips and root commits render with clean endpoints.
+        - Added alpha-composited row-matched dot knockouts across glass_surface(), cursor/selected tints, and Daylight Paper, replaced the opaque HEAD disc with a layered translucent outer ring, swapped the font-dependent "●" ref glyph for a 5.5px vector dot with hairline rim, raised commit rows to 28px, added deterministic 16px author initial monogram badges (AUTHOR_W = 116px), and refined subject typography weight/ink hierarchy.
+      - Modernized Processes Drawer (hadron-chamber):
+        - Replaced the wrapping 6-chip summary strip in app/render/overlays.rs with compact KPI counters and a proportional 4px segmented RSS bar (Chamber / Gluon / Quarks / PTY & Child with colour-dot legend and percentages) computed purely in-memory via ProcessRssBreakdown.
+        - Removed duplicate 7px status dots and secondary metadata boxes in favour of quiet ·-separated mono text and inline <= 56px proportional RSS share bars, unified action buttons to 24px ghost chrome at rest, rendered Standby seats as compact single-line recessed rows, and upgraded child subprocess indentation to continuous ├/└ L-branch tree connectors.
+      - Core Chamber Visual Craft & Polarity-Aware WCAG AA Contrast (hadron-chamber):
+        - Elevated capsule_tab_pill active fills (0.07 accent blend over bg_elevated()), modernized mode_tag/sandbox_tag into soft-tinted pills with leading status dots, added SSOT widgets::soft_tint_alpha() (0.12 dark / 0.06 light) so tinted pills, badges, and monograms maintain >= 4.5:1 WCAG AA contrast on Daylight Paper, and tightened stat_tile_with_note vertical rhythm (app/widgets.rs).
+        - Added a static Lavapipe-safe linear-gradient hero wash, Hadron subtitle, and deterministic UTF-8-safe 2-character workspace monogram tiles to Welcome / Project Selector (app/render/selector.rs), upgraded Workspace Onboarding (app/render/chat.rs) with the Hadron brand emblem, contrast_foreground_for_bg CTA ink, circular step badges, and icon+description Quick-Start cards, formatted inline message usage via SSOT format_num, swapped raw Unicode chips for vector IconName glyphs, and added bg_base() cutout rings on render_halo_dot plus left accent strips on active/selected Roster cards (app/render/roster.rs).
+      - Opt-In AEAD Vault, Private Unix Permissions & Unified Schema Versioning (hadron-lattice, hadron-gluon, hadron-forge):
+        - Added opt-in ChaCha20-Poly1305 AEAD encryption (hadron-lattice/src/crypto.rs) with HKDF-SHA256 domain separation, per-line JSON envelopes for field.jsonl, HENC binary blob envelopes, and SecretStore keyring helpers (VAULT_KEY_SEAT / VAULT_KEY_VAR in hadron-gluon/src/secrets.rs).
+        - Enforced 0700/0600 Unix permissions (skipping symlinks and WSL UNC) on private .hadron paths, ledger.db, gluon.lock, and artifact-sweeps.log plus umask 077 on the statusline shell fallback, enforced SQLite PRAGMA user_version = 1, and wired fail-closed forward schema_version guards via SSOT check_schema_version across artifacts, gossip, live, locks, prompt_cost, quota, wire/protocol, schedules, team, nucleus_usage, build_binding, checkpoint, vcr, bridge, and eval.
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/s0lda/hadron/releases/tag/v0.34.33
+  ReleaseTime: 2027-01-02T19:20:25.0000000Z

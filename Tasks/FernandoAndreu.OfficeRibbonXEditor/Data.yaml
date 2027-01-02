@@ -1,0 +1,13 @@
+InstallerSignatures:
+  SchemaVersion: 1
+  Variants:
+    6495F1B3D5FE3692FC9152FA9D9C3DE0788E302395BBF733FE10EA9C20C40474:
+      Baseline:
+        ObservedAt: 2027-01-02T20:09:50.6129620+00:00
+        Presence: Signed
+        VerificationStatus: Valid
+        SignatureType: Authenticode
+        CertificateSha256: BDEA2146CF87083116932D69B0705C6C7348B60D66157DB3DD61A7E4493B94A9
+        Subject: E=fernando@andreu.info, CN="Open Source Developer, Fernando Andreu", O=Open Source Developer, S=Glasgow, C=GB
+        Issuer: CN=Certum Code Signing CA SHA2, OU=Certum Certification Authority, O=Unizeto Technologies S.A., C=PL
+LastScannedSnapshotId: 1

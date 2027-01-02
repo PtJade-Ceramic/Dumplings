@@ -1,0 +1,22 @@
+StateFormat: 2
+State:
+  Version: 1.11.2
+  Installer:
+  - Architecture: x64
+    InstallerType: exe
+    InstallerUrl: https://anoma.ly/release/darkline/files/3a586a427fd9124ffab99ed7f3d6daecfd8d3e27c5105b42d3bdb16a0511fe0d/darkline-setup-1.11.2-windows-x64.exe
+  - Architecture: arm64
+    InstallerType: exe
+    InstallerUrl: https://anoma.ly/release/darkline/files/076cfb3eee260564312f9e9c9f348f6552dd668e7170d4a57134f0cc5ca69766/darkline-setup-1.11.2-windows-arm64.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/anomalyco/darkline/releases/tag/v1.11.2
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      What’s new in 1.11.2
+      Scrolling and touch
+      - Preserved mouse-wheel glide momentum from notch to notch across pages and link previews without mid-glide lurches.
+      - Scrolled desktop pages with one-finger touch drags and coasting, with long-press to select words and tap-to-catch.
+  ReleaseTime: 2027-01-02T18:49:34.0000000Z

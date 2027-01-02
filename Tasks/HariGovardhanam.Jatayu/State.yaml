@@ -1,0 +1,7 @@
+StateFormat: 2
+SnapshotId: 1
+Comparison:
+  Version: 1.0.0-beta.11
+  InstallerUrls:
+  - https://github.com/harigov/jatayu/releases/download/v1.0.0-beta.11/Jatayu_1.0.0-beta.11_x64_en-US.msi
+  InstallerTracking: 

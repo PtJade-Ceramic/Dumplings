@@ -1,0 +1,31 @@
+StateFormat: 2
+State:
+  Version: 0.1.8309
+  Installer:
+  - Architecture: x64
+    InstallerType: portable
+    InstallerUrl: https://github.com/yetone/magpie/releases/download/v0.1.8309/magpie-cli-windows-amd64.exe
+  - Architecture: arm64
+    InstallerType: portable
+    InstallerUrl: https://github.com/yetone/magpie/releases/download/v0.1.8309/magpie-cli-windows-arm64.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      Urgent release: importing a backup made without keys could send a key kept on this computer to an address the file names
+      Bug Fixes
+      Privacy and safety
+      - Importing a backup made without keys no longer sends a key kept on this computer to an address the file names. A provider, search API, saved proxy or MCP server that the file moves to another server stays as it is here, and the import says which ones, so you can change the address yourself.
+      - The same holds for magpie restore, and for automatic backups kept in a folder you picked, such as a NAS. Sync between your own computers works as before.
+  - Locale: zh-CN
+    Key: ReleaseNotes
+    Value: |-
+      Urgent release: importing a backup made without keys could send a key kept on this computer to an address the file names
+      错误修复
+      隐私与安全
+      - 导入不带密钥的备份时，本机保存的密钥不会再被发到备份里写的新地址。备份想把供应商、搜索 API、代理或 MCP 服务器换到另一台服务器时，这一项保持本机原样，导入结果会列出是哪几项，需要的话你可以自己改地址。
+      - magpie restore 命令，以及放在你自选文件夹（例如 NAS）里的自动备份，恢复时也一样。你自己电脑之间的同步不受影响。
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/yetone/magpie/releases/tag/v0.1.8309
+  ReleaseTime: 2027-01-02T19:49:23.0000000Z

@@ -1,0 +1,7 @@
+StateFormat: 2
+SnapshotId: 1
+Comparison:
+  Version: 1.3.2
+  InstallerUrls:
+  - https://github.com/1Remote/1Remote/releases/download/1.3.2/1Remote-1.3.2-net10-x64.msi
+  InstallerTracking: 

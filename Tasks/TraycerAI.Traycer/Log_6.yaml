@@ -1,0 +1,62 @@
+StateFormat: 2
+State:
+  Version: 2.0.4
+  Installer:
+  - Architecture: x64
+    InstallerType: nullsoft
+    InstallerUrl: https://github.com/traycerai/traycer/releases/download/desktop-v2.0.4/traycer-desktop-windows-x64.exe
+  - Architecture: x64
+    InstallerType: wix
+    InstallerUrl: https://github.com/traycerai/traycer/releases/download/desktop-v2.0.4/traycer-desktop-windows-x64.msi
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/traycerai/traycer/releases/tag/desktop-v2.0.4
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      What's new in 2.0.4
+      - Updating from 1.5 on a Mac. An earlier restart that is still waiting no longer blocks the update. "Stop them and update" goes through, without the Terminal.
+      - Updating from 1.5 with a large history. The first start keeps what it has finished, also when it is interrupted, and no longer gives up after 30 seconds.
+      - Chats from 1.5. Bringing them in goes on after a restart, and lines written offline are added once.
+      - Tasks with very many files open completely, and edits made on that computer are sent.
+      - Artifacts stay when their folder disappears from a computer for a while.
+      - Codex gets follow-ups it had not read when its turn was stopped or failed.
+      - Commands in the background. An agent gets their output even if the host restarts before it read it.
+      - New chats open right away, also on another computer.
+      - Opening a chat no longer stays on "Loading conversation" when the page is zoomed, or redraws without end when the connection drops.
+      - Tasks with thousands of chats no longer pause the host for seconds.
+      - New bots and tasks keep the name you give them, and the text you type right after Send.
+      - New task. Send no longer stays off after a check was interrupted.
+      - Claude's default model is named on the model button, such as "Default (Opus 5.6)".
+      - Connected services work again in the same chat after a failed start, and say "No tools listed yet" when only the list is missing.
+      - Copy ID is back in the menus of bots, threads and workers.
+      - Full disk. The app says so when a turn can't be saved.
+      Update Host, CLI and Desktop together. Installed apps are offered 2.0.4 through the normal update.
+      Upgrading from 1.5.4 on Linux (x86-64) — Quit Traycer and run sudo apt install ./traycer-desktop-linux-amd64.deb (Debian/Ubuntu) or sudo dnf install ./traycer-desktop-linux-x86_64.rpm (Fedora) from the download folder.
+  ReleaseTime: 2027-01-02T19:10:04.0000000Z
+IceSnapshot:
+  Target:
+    PackageIdentifier: TraycerAI.Traycer
+    PackageVersion: 2.0.4
+    SourceVersion: 2.0.4
+    PackageLocale: en-US
+    PublicationBindings:
+    - Mode: PullRequest
+      Writer:
+        Kind: GitHub
+        RepositoryId: "395891736"
+        ManifestPath: manifests
+      Destination:
+        Kind: GitHub
+        RepositoryId: "197275551"
+        ManifestPath: manifests
+      BaseRef: master
+  Lookup:
+    Repository: traycerai/traycer
+    Tag: desktop-v2.0.4
+    ReleaseId: "507952114"
+  Fields:
+  - ReleaseNotes
+  RetryRuns: 3
+  MissingFields: []

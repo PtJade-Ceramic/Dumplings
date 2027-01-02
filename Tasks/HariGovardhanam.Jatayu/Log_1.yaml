@@ -1,0 +1,44 @@
+StateFormat: 2
+State:
+  Version: 1.0.0-beta.11
+  Installer:
+  - Architecture: x64
+    InstallerType: wix
+    InstallerUrl: https://github.com/harigov/jatayu/releases/download/v1.0.0-beta.11/Jatayu_1.0.0-beta.11_x64_en-US.msi
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      The macOS app is signed and notarised. The Windows installers are
+      not signed, so SmartScreen will warn on first run.
+      From 1.0.0-alpha.4 on, the app tells you about a new release itself
+      and updates when you say so: Settings, General, Updates. To update
+      an earlier version, install this one over it.
+      The macOS one is for Apple silicon. The Linux ones need glibc 2.38 or
+      later: Ubuntu 24.04, Debian 13 or Fedora 39, or anything newer.
+      Verify a download against SHA256SUMS.txt before installing it.
+      Each installer is here twice, with the same bytes: under its
+      versioned name, and under a name without the version
+      (Jatayu_aarch64.dmg, Jatayu_x64-setup.exe, ...) that the
+      README's download links use to always fetch the newest release.
+      For Chrome, Edge or Brave, get the browser extension from the app:
+      Settings, Connections, Browser. There it updates with the app.
+      jatayu-extension-chrome-<version>.zip is the same thing for a
+      computer without the app, and has to be replaced by hand.
+      Firefox loads jatayu-extension-firefox-<version>.zip from
+      about:debugging as a temporary add-on; a permanent install needs
+      Mozilla to sign it.
+      jatayu-extension-safari-<version>.zip holds an app signed only ad
+      hoc, "Jatayu for Safari": unzip it, move it to Applications, and if
+      macOS calls it damaged run
+      xattr -dr com.apple.quarantine "/Applications/Jatayu for Safari.app".
+      Open it once, then in Safari choose Develop, Allow Unsigned
+      Extensions and turn it on in Settings, Extensions. It sits beside the
+      Jatayu app and does not replace it. (A release whose Safari job
+      failed has none until that job is run again.)
+      Each file also carries a GitHub build attestation, which shows it was built by this repository's release workflow: gh attestation verify <file> --repo harigov/jatayu.
+      Full Changelog: https://github.com/harigov/jatayu/compare/v1.0.0-beta.10...v1.0.0-beta.11
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/harigov/jatayu/releases/tag/v1.0.0-beta.11
+  ReleaseTime: 2027-01-02T00:38:48.0000000Z

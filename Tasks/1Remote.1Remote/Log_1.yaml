@@ -1,0 +1,67 @@
+StateFormat: 2
+State:
+  Version: 1.3.2
+  Installer:
+  - Architecture: x64
+    InstallerType: wix
+    InstallerUrl: https://github.com/1Remote/1Remote/releases/download/1.3.2/1Remote-1.3.2-net10-x64.msi
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      🚀 Features
+      - Publish a net10 x64 msi installer alongside the zips - by @VShawn in https://github.com/1Remote/1Remote/issues/1148 (ad6dc)
+      - i18n:
+        - Add Korean (ko-kr) translation - by @Jadeson87 and Claude Fable 5.1 in https://github.com/1Remote/1Remote/issues/1121 (f7f0f)
+        - Add Turkish (tr-tr) translation - by @vturkman in https://github.com/1Remote/1Remote/issues/1137 (20052)
+        - Add Hungarian (hu-hu) translation - by @cscsanaki in https://github.com/1Remote/1Remote/pull/1153 (8c2fc)
+      - Reopen the tab window on the monitor it was last used on (with a monitor-layout check) and pull off-screen windows back into view - by @itagagaki in https://github.com/1Remote/1Remote/pull/1125, fixes https://github.com/1Remote/1Remote/issues/1113 (5088d)
+      🐞 Bug Fixes
+      - Keep RDP connection bar across fullscreen/tab switches - by @VShawn in https://github.com/1Remote/1Remote/issues/1119 (97bc9)
+      - Merge sessions back into one tab when restoring fullscreen RDP - by @VShawn (98930)
+      - Data-source locking and credential storage bugs - by @VShawn (7fa6d)
+      - App argument selection reset on load - by @VShawn (a83d6)
+      - Theme brushes not updating on theme switch - by @VShawn (356ad)
+      - Config save permanently disabled after a failed save - by @VShawn (f1359)
+      - Integrate host startup failure and exit crash - by @VShawn (7d92c)
+      - Json export was a silent no-op in tree view - by @VShawn (18495)
+      - Launcher from the tab + button flashed and closed fix #1126 - by @VShawn in https://github.com/1Remote/1Remote/issues/1126 (f1cfd)
+      - Disconnect the RDP control before dispose to avoid an mstscax deadlock - by @VShawn (7a5f3)
+      - Rename the Putty runner preset to PuTTY and rename saved ones on load - by @VShawn (51a1a)
+      - Remove a leftover debug log in the note popup - by @VShawn (ed674)
+      - The test button of the after-disconnected script named the before-connect script - by @VShawn (091fc)
+      - Make the Invoke-Build tasks work with VS2026 and rename prm.build.ps1 to 1remote.build.ps1 - by @VShawn (cf3c7)
+      - Remove TargetNullValue from the group expander binding to stop the red border on collapse - by @VShawn (07f57)
+      - Compute the connection id of a session once so a reconnect cannot break closing it - by @VShawn (30e88)
+      - Close the RDP session when the user cancels the reconnect screen of the control - by @VShawn (ab85e)
+      - Stop the RDP reconnect once the session is closed and show the error text again - by @VShawn (279a8)
+      - Compare the stored data version instead of the last read time to detect db changes - by @VShawn (a2294)
+      - Pass the writer data version through UpdateServer and record it as seen - by @VShawn (04076)
+      - Force the reload after an edit when the pre-write check saw external db changes - by @VShawn (bd077)
+      - Add resize decision helpers for the rdp host - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (b778f)
+      - Sync the rdp resolution only after login and keep it aligned - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (0f964)
+      - Stop the login resize timer from rescheduling itself - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (682a9)
+      - Resend the display change for a while after login as the session may drop it - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (b81e7)
+      - Confirm a display change by the session event before treating it as applied - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (78722)
+      - Keep the dpi height trim on runtime sends and stop the resend once confirmed - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (63938)
+      - Exit the settings page when the close button minimizes the app - by @VShawn (78ea8)
+      - Disable sqlite connection pooling that kept the db file locked against sync tools - by @VShawn (3aa86)
+      - Make the rdp resolution watch scale-aware and lifecycle-safe - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (46ce9)
+      - Bound the rdp login watch by nudge budget and connection state - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (59ba3)
+      - Stop percent-escaping putty registry values and decode kitty session imports - by @VShawn in https://github.com/1Remote/1Remote/issues/1135 (d6904)
+      - Gate the rdp login watch to autoresize and stop the watch on dispose - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (5729f)
+      - Keep the rdp init alive on pre-rdp10 ocx and log init failures - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (b4ecc)
+      - Keep the ftp address bar focus from being stolen by the file list - by @VShawn (d0a06)
+      - Keep the folder structure when dragging files to upload - by @VShawn in https://github.com/1Remote/1Remote/issues/1147 (326d2)
+      - Resend the tab window icon after each show so the taskbar picks it up - by @VShawn in https://github.com/1Remote/1Remote/issues/1146 (a4981)
+      - Stop the login watch resends once the session reports a size - by @VShawn in https://github.com/1Remote/1Remote/issues/688 (099af)
+      - Budget the login send retries, cap the mouse release wait, and dedupe the #537 height trim - by @VShawn in https://github.com/1Remote/1Remote/issues/537 (a85c5)
+      - Activate opened session on UI thread to avoid cross-thread error - by @VShawn (7a1e3)
+      - ui: Use high-quality bitmap scaling for server icons - by @Jadeson87 and Claude Fable 5.1 in https://github.com/1Remote/1Remote/issues/1122 (c7fbd)
+      🏎 Performance
+      - Only run the rdp focus timers when needed - by @VShawn (6bf4a)
+      View changes on GitHub
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/1Remote/1Remote/releases/tag/1.3.2
+  ReleaseTime: 2026-12-17T07:18:03.0000000Z

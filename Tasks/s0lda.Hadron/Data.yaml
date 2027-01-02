@@ -1,4 +1,4 @@
-LastScannedSnapshotId: 25
+LastScannedSnapshotId: 26
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
@@ -326,6 +326,18 @@ InstallerSignatures:
       Baseline:
         ObservedAt: 2026-12-31T15:26:24.1596929+00:00
         Presence: Unsigned
+    AEBC0C7A0B5E1CEA4545F0DC5A7D9F46FFECDF2C4375D468EF497457D5BE824E:
+      Baseline:
+        ObservedAt: 2027-01-02T20:21:51.7511695+00:00
+        Presence: Unsigned
+    CD9D55C58E8F544D262D49F47B57075DE1433FA07382ACB959A9B56CAF1656E9:
+      Baseline:
+        ObservedAt: 2027-01-02T20:21:52.4002826+00:00
+        Presence: Unsigned
+    4ECF5EB6E3D7B2411D12061E676E13D28E7488AE43AE5A9FF7CCAE1FD1BC4615:
+      Baseline:
+        ObservedAt: 2027-01-02T20:21:52.6006631+00:00
+        Presence: Unsigned
 Publications:
   139c01068d6a47450a7a058369f52194764b5ad636e318e840807bf641a7ee80:
     TargetId: winget-publication
@@ -352,5 +364,32 @@ Publications:
     PullRequestNumber: 506370
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/506370
     Commit: 413d73c1edee41f4e027b3276c119139baffccab
+    TaskPackageIdentifier: s0lda.Hadron
+    IsSecondarySubmission: false
+  55939cc7a998d91e6c8030afc85cf8526004f789f2a59ae79fe0ab9435344dfb:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: s0lda.Hadron
+    PackageVersion: 0.34.33
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: 09c0cb834bba4887c8a972a176fa1bcc671b0923648f57d3267d9203281e8d0a
+    Status: Submitted
+    SourceVersion: 0.34.33
+    SnapshotId: 26
+    PlanHash: 6ae1ad0b6e9b93cc948b062d85c71e7c87250a7c8282ab81457f311ca7396b8b
+    ActionShape: Add
+    Branch: dumplings/s0lda.Hadron-0.34.33-6ae1ad0b6e9b93cc
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: d15e704a82c17b1dfe0deb79a2456bd0135fb343
+    PullRequestNumber: 526476
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526476
     TaskPackageIdentifier: s0lda.Hadron
     IsSecondarySubmission: false

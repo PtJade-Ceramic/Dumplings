@@ -1,0 +1,62 @@
+StateFormat: 2
+State:
+  Version: 1.0.10-1
+  Installer:
+  - Architecture: x64
+    InstallerType: nullsoft
+    InstallerUrl: https://github.com/Bitpainter75/FerrumPix/releases/download/latest/FerrumPix-1.0.10-1-win-x64-Setup.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      What's new in FerrumPix 1.0.10
+      Changes
+      - Manage watermarks without opening a picture. Adjustments > Manage watermarks in the context menu lets you create, edit, rename, duplicate and delete your watermark templates, with the same controls as in the editor and a large preview in which you can move, resize and rotate the watermark.
+      - Shooting data in the title bar. The viewer and the editor can show the camera, lens, focal length, aperture, exposure time, ISO and exposure compensation after the file name. Choose what you want to see in the settings under Title bar. Nothing is ticked at first.
+      - A panorama tells you when you zoomed in between. If the pictures of a panorama have different focal lengths, a note next to the result says so, because the panorama can turn out crooked. Untick the picture that differs, and the note goes away.
+      - Reject pictures with X in the viewer too. X now marks the picture you are looking at as rejected, also in fullscreen, and pressing it again takes the mark back. In the comparison it applies to the active picture.
+      - Pasted adjustments go into the selected object. When you paste copied adjustments or apply a saved one while objects are selected, they change these objects instead of the picture, as a preset does. Crop, geometry, frame, camera profile and lens correction are left out. Without a selected object, everything works as before.
+      - Duplicating and copying takes all selected layers. CTRL+D, CTRL+C and CTRL+V now cover every selected object, mask and selection layer, and whole groups with their opacity and mask. Discard adjustments applies to all selected objects.
+      Fixes
+      Layers and masks
+      - The automatic enhancement works on layers. Auto measured the picture behind a selected picture layer, so the layer often hardly changed. Now it measures each selected layer on its own, and on mask and selection layers only the area under the mask. Text and shapes are left out. Automatic in the white balance list works the same way.
+      - A slider changes only its own value on several layers. With several objects, mask layers or a group selected, moving one slider, resetting, saving or just opening an adjustment tool could give all of them the values of the last one. Now each layer keeps its own adjustments and only gets what you change. Presets and filters still apply as a whole.
+      - The sliders stay on the layer you selected. After saving, grouping, duplicating, reordering or undoing, they sometimes worked on the picture or on another layer. Layers you deselected are left alone.
+      - Masks stay on their layer. A new mask on an object or group was lost when an adjustment tool was open, and an open mask could turn into an extra correction layer. Painting now also goes on in the right mask after undoing a stroke, pasting a mask or duplicating a layer.
+      - Copies are placed the same way every time. They always appear 2 % of the picture size to the lower right, also in rotated or mirrored pictures, and their mask moves with them.
+      - Ungrouping and merging keep the look of the group. Ungrouping hands the mask of the group to its layers, unless a layer has a mask of its own. Merging no longer loses the opacity and mask of groups.
+      - Deleting covers everything you selected. DEL and Delete objects now remove all selected objects and correction layers in every tool. In the mask tool, DEL closes an open mask first.
+      - Opacity, order and presets work on correction layers as on objects. The opacity slider changes all selected ones, they can be dragged into and out of groups, and the Strength slider blends a preset on the layers you applied it to.
+      - Groups behave as a whole. Forward and backward step past them, their lock covers the groups inside, and unlocking keeps the locks of single layers.
+      - Undo steps match what you did. Dragging the opacity of a group is one step, and starting to rename a layer is none.
+      Editor
+      - Zooming large pictures is smooth. Pictures from about 24 megapixels on stuttered while you zoomed.
+      - The automatic white balance measures the picture. Automatic in the white balance list now sets the same white balance as the Auto button. Before, it made every picture slightly warmer. Edits you already have stay as they are.
+      - As shot resets the white balance of JPEGs too. It kept the previous temperature and tint on pictures without a white balance from the camera.
+      - Lens profiles fit pictures taken in crop mode. When a full-frame camera records only the middle of the sensor, for example with an APS-C lens, the corners came out too bright and lines could bend. Edits you already have stay as they are.
+      - The clone stamp works up to the edge of the picture. It no longer turns the photo blurry or leaves streaks when the source reaches the edge, and its dashed ring disappears with the tool.
+      - Stamping and blurring respect transparency. Half-transparent areas no longer become more solid with every stroke, and the edges of cut-out subjects stay where they are.
+      - Magic wand, color range and luminance range tell empty areas from black. On pictures with transparency, clicking a dark subject no longer selects the empty area around it. Masks you already have stay as they are.
+      - Renaming in the editor keeps your work. The picture stays open, and objects you have not saved yet stay intact.
+      - The editor no longer interrupts you with a server picture. If you go somewhere else while a picture from Immich or Nextcloud is still loading, you stay where you are.
+      - Undo after going back to an earlier HDR or focus stacking result leaves its masks alone.
+      Keys
+      - Keys only reach what you see. In fullscreen, with a dialog open or behind the loading display, DEL, F2, the arrow keys and the rating keys could still change pictures you did not see. On the map, only pictures in the filmstrip can be selected.
+      - Text fields keep their keys. DEL, F2 and ESC in the info sidebar of the viewer work on the text instead of the picture, and the fields of the print dialog accept BACKSPACE, DEL and the arrow keys.
+      - Holding a key counts once. A star, color label, favorite or X no longer switches on and off, and DEL deletes only one picture per press.
+      - ESC takes one step at a time. It first ends marking a face, clears the search in the settings, or closes the open dialog, before it closes the view.
+      - DEL and F2 no longer pick a folder by themselves. They apply to a folder only right after you choose it in the folder tree. Folders selected in the gallery can be deleted and renamed as before.
+      Gallery and files
+      - A stacked RAW and JPEG stay together. Renaming, deleting, keywords, location, capture date, title, copyright and Remove metadata apply to both files, in the gallery, the viewer and the editor. If a new name is taken for one of them, nothing is renamed. When a stack is expanded, every action applies to the file you chose.
+      - Renamed and moved folders stay in your lists. Favorites, saved searches, watched folders and the folders chosen in the settings follow a folder that you rename or move in FerrumPix.
+      - Everything follows the order of the gallery. Counters when renaming and exporting, prints and collages no longer use the order in which you clicked the pictures.
+      - The opened picture stays selected in the gallery, even if the gallery was still loading another folder.
+      - External drives and cloud folders on macOS are in the folder tree. Volumes is back under Root, and iCloud Drive and other cloud folders are right below your personal folder.
+      - Helper files from macOS no longer show up as broken pictures. FerrumPix leaves out the small files starting with ._ on USB sticks, memory cards and network shares. The files themselves stay where they are.
+      - Very high ISO values are shown correctly. Pictures taken above ISO 65535 showed exactly 65535. Pictures already in the catalog get the right value the next time they are read.
+      - The computer stays awake during longer work. This covers importing, HDR, focus stacking and panorama. The screen may still turn off.
+      - Cancel and reset in the settings work for the whole info sidebar, including its entries, sections and histogram switches.
+  - Locale: en-US
+    Key: ReleaseNotesUrl
+    Value: https://github.com/Bitpainter75/FerrumPix/releases/tag/latest
+  ReleaseTime: 2027-01-02T19:50:03.0000000Z

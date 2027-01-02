@@ -1,43 +1,16 @@
-LastScannedSnapshotId: 7
+LastScannedSnapshotId: 8
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     C22D601189AD6D4446D4C901A110F5494EDD1375E5A4A167C24EEDCD1E6EC284:
       Baseline:
-        ObservedAt: 2026-12-31T16:24:35.8056647+00:00
+        ObservedAt: 2027-01-02T20:22:13.3040768+00:00
         Presence: Unsigned
     4DAE7A32D02995296B478E88FFC3530EB30CC9AB06EE1D8CBE55513121FCDBD3:
       Baseline:
-        ObservedAt: 2026-12-31T16:24:39.8509820+00:00
+        ObservedAt: 2027-01-02T20:22:16.0849315+00:00
         Presence: Unsigned
 Publications:
-  3d957f2681262a08e55d9f1ae2dc12511d48cc0212e224cbfed7c50bf159bdae:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: wuxiran.CC-Panes
-    PackageVersion: 0.13.13
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: 370b30edcdfc03c07ae1e9bf2e12bb511b7611a7e0627a00955e96689c257049
-    Status: Submitted
-    SourceVersion: 0.13.13
-    SnapshotId: 5
-    PlanHash: 79c50d1685eb62f900019295a5667733cef69b13a6fe46a254e7bd3fa4e36885
-    ActionShape: Add
-    Branch: dumplings/wuxiran.CC-Panes-0.13.13-79c50d1685eb62f9
-    BaseCommit: e375874a9668a99e8fe26294c0504fb0cc00767d
-    Commit: 05be276fc52580e97137dd1d63c1c6b79ab16001
-    PullRequestNumber: 516685
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/516685
-    TaskPackageIdentifier: wuxiran.CC-Panes
-    IsSecondarySubmission: false
   b5b9717636c7f1a194ee9c7ea8cc7cd45ebee26a5ca7fbc74e98c47d000098f7:
     TargetId: winget-publication
     Mode: PullRequest
@@ -90,5 +63,32 @@ Publications:
     Commit: 4703143e3b403537164c5d15a8c055755887fb0b
     PullRequestNumber: 523425
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/523425
+    TaskPackageIdentifier: wuxiran.CC-Panes
+    IsSecondarySubmission: false
+  b848bb383398123b90b845e3905169ef49225400103ea10df9569e7899aa2188:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: wuxiran.CC-Panes
+    PackageVersion: 0.14.2
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: 3fa252024ccc9331a912c5e9e15000a2f939dc8998f22261449bf67e8e086e82
+    Status: Submitted
+    SourceVersion: 0.14.2
+    SnapshotId: 8
+    PlanHash: 8d5fa9105fdfb8dd43532c8c8b4fc6e0c3eca2d0cb323926beff6ab07b871d89
+    ActionShape: Add
+    Branch: dumplings/wuxiran.CC-Panes-0.14.2-8d5fa9105fdfb8dd
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: 6b972c8c0790a478531af11b9c8f1ea6477baf57
+    PullRequestNumber: 526478
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526478
     TaskPackageIdentifier: wuxiran.CC-Panes
     IsSecondarySubmission: false

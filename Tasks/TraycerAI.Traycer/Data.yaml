@@ -1,10 +1,10 @@
-LastScannedSnapshotId: 5
+LastScannedSnapshotId: 6
 InstallerSignatures:
   SchemaVersion: 1
   Variants:
     C22D601189AD6D4446D4C901A110F5494EDD1375E5A4A167C24EEDCD1E6EC284:
       Baseline:
-        ObservedAt: 2027-01-02T13:20:42.0775172+00:00
+        ObservedAt: 2027-01-02T20:19:25.1937712+00:00
         Presence: Signed
         VerificationStatus: Valid
         SignatureType: Authenticode
@@ -13,7 +13,7 @@ InstallerSignatures:
         Issuer: CN=SSL.com Code Signing Intermediate CA RSA R1, O=SSL Corp, L=Houston, S=Texas, C=US
     A687A9AC483B7130D5D4615CD2CA5EFE51A380F21C20EBC95F436D025A4B95B9:
       Baseline:
-        ObservedAt: 2027-01-02T13:20:42.0775172+00:00
+        ObservedAt: 2027-01-02T20:19:25.1937712+00:00
         Presence: Signed
         VerificationStatus: Valid
         SignatureType: Authenticode
@@ -22,7 +22,7 @@ InstallerSignatures:
         Issuer: CN=SSL.com Code Signing Intermediate CA RSA R1, O=SSL Corp, L=Houston, S=Texas, C=US
     8F3BAEBD4DAEA2030853E64A8539AA6596D81F0DE128F21D268FE7F0E82F8D0C:
       Baseline:
-        ObservedAt: 2027-01-02T13:20:51.8508005+00:00
+        ObservedAt: 2027-01-02T20:19:34.3230611+00:00
         Presence: Signed
         VerificationStatus: Valid
         SignatureType: Authenticode
@@ -30,33 +30,6 @@ InstallerSignatures:
         Subject: CN=TRAYCER AI INC., O=TRAYCER AI INC., L=Walnut Creek, S=California, C=US
         Issuer: CN=SSL.com Code Signing Intermediate CA RSA R1, O=SSL Corp, L=Houston, S=Texas, C=US
 Publications:
-  82a99c026fcdcdbddab193a7429aa15bbcf8ca994ca9f683ec80b07d742185f5:
-    TargetId: winget-publication
-    Mode: PullRequest
-    PackageIdentifier: TraycerAI.Traycer
-    PackageVersion: 2.0.1
-    Writer:
-      Kind: GitHub
-      RepositoryId: 395891736
-      ManifestPath: manifests
-    Destination:
-      Kind: GitHub
-      RepositoryId: 197275551
-      ManifestPath: manifests
-    BaseRef: master
-    ContentHash: 82deda1f7f72358fe0413c78faf6415d21093025d39ce144d096159540f5ba4a
-    Status: Submitted
-    SourceVersion: 2.0.1
-    SnapshotId: 3
-    PlanHash: ea04d844eceec5f9e21f8998543e333bb46df8aa24d1bc36ec112f01ccdf1ab3
-    ActionShape: Add
-    Branch: dumplings/TraycerAI.Traycer-2.0.1-ea04d844eceec5f9
-    BaseCommit: 0042f3f2312ce876760a203bdbdbcb02bf88b00d
-    Commit: 54523897898c1a1b42cb727fd0b1a7545629ccfb
-    PullRequestNumber: 524101
-    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/524101
-    TaskPackageIdentifier: TraycerAI.Traycer
-    IsSecondarySubmission: false
   17f3fb33acfa26ca2b157fbb27f42a8ce596ee90e137adb99c0f066577977c62:
     TargetId: winget-publication
     Mode: PullRequest
@@ -109,5 +82,32 @@ Publications:
     Commit: f1640a8e1df397150d59d533bd6f1374a321879d
     PullRequestNumber: 525998
     PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/525998
+    TaskPackageIdentifier: TraycerAI.Traycer
+    IsSecondarySubmission: false
+  877c9220822172eccfd0d5cec2f43368a249389916a7dd33464d427c2a02db37:
+    TargetId: winget-publication
+    Mode: PullRequest
+    PackageIdentifier: TraycerAI.Traycer
+    PackageVersion: 2.0.4
+    Writer:
+      Kind: GitHub
+      RepositoryId: 395891736
+      ManifestPath: manifests
+    Destination:
+      Kind: GitHub
+      RepositoryId: 197275551
+      ManifestPath: manifests
+    BaseRef: master
+    ContentHash: 59f8f240fdfbcbd5dadae415730fcdabbb8f761d5f4169e26f11007c3cb6e4fb
+    Status: Submitted
+    SourceVersion: 2.0.4
+    SnapshotId: 6
+    PlanHash: aaa2e7655a5814e8ea3b36b8c4c3c18efe0e29736ab0c6fc5f374e4307a0dd4e
+    ActionShape: Add
+    Branch: dumplings/TraycerAI.Traycer-2.0.4-aaa2e7655a5814e8
+    BaseCommit: b1918f95a03c2c9c3045810ad9a9b0d771fe00b2
+    Commit: cda269b1c1de54a7ad1c4b6b60e45a5f0dc726f7
+    PullRequestNumber: 526470
+    PullRequestUrl: https://github.com/microsoft/winget-pkgs/pull/526470
     TaskPackageIdentifier: TraycerAI.Traycer
     IsSecondarySubmission: false

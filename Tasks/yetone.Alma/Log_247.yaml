@@ -1,0 +1,12 @@
+StateFormat: 2
+State:
+  Version: 0.4.3299
+  Installer:
+  - InstallerUrl: https://updates.alma.now/alma-0.4.3299-win-x64.exe
+  Locale:
+  - Locale: en-US
+    Key: ReleaseNotes
+    Value: |-
+      Bug Fixes
+      - Fixed an issue where a Claude Code chat woken from sleep or reopened by Alma could get stuck at the resume menu, leaving the incoming message waiting.
+  ReleaseTime: 2027-01-02T19:42:37.4040000Z
